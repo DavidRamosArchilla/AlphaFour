@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import signal
 import time
 from pathlib import Path
 
@@ -24,6 +26,19 @@ from .records import as_samples
 from .replay import ReplayBuffer
 from .rundir import RunDir, ShardWriter, atomic_torch_save
 from .train import Trainer
+
+
+EXIT_RESUBMIT = 3  # stopped by a signal before the budget: resubmit to continue
+_STOP = {"flag": False}
+
+
+def _install_signals():
+    def handler(signum, frame):
+        _STOP["flag"] = True
+        print(f"[signal] {signum}: checkpointing and exiting", flush=True)
+
+    for s in (signal.SIGUSR1, signal.SIGTERM, signal.SIGINT):
+        signal.signal(s, handler)
 
 
 def evaluate_model(runner, sets, cfg, threads: int, seed: int = 0) -> dict:
@@ -45,6 +60,7 @@ def flat_eval(res: dict) -> dict:
 
 
 def run(cfg, run_dir: str, minutes: float | None = None):
+    _install_signals()
     torch.backends.cudnn.benchmark = True
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
@@ -56,6 +72,10 @@ def run(cfg, run_dir: str, minutes: float | None = None):
     np.random.seed(seed)
     tr, sp, rc = cfg.train, cfg.selfplay, cfg.run
     model = build_model(cfg.model)
+    if tr.get("init_from") and not rd.ckpt_path.exists():
+        ck0 = torch.load(tr.init_from, map_location="cpu", weights_only=False)
+        model.load_state_dict(ck0["state_dict"])
+        print(f"[init] weights from {tr.init_from}", flush=True)
     n_params, flops = count_params(model), count_flops(model)
     print(f"[init] model {resolve(cfg.model)} params {n_params/1e6:.2f}M flops/eval {flops/1e6:.1f}M", flush=True)
     trainer = Trainer(model, tr, device)
@@ -71,7 +91,8 @@ def run(cfg, run_dir: str, minutes: float | None = None):
         print(f"[resume] step {trainer.step} version {version} elapsed {elapsed0/60:.1f} min, replay {replay.size} slots from {len(shards)} shards", flush=True)
     gpg, G = int(sp.games_per_group), int(sp.n_groups)
     runner = InferenceRunner(trainer.ema, device, max_batch=gpg, bucket=int(sp.infer_bucket), compile=bool(sp.infer_compile))
-    engine = _engine.SelfPlayEngine(dict(cfg.search), gpg, G, int(sp.threads), int(sp.cache_log2), seed + 7919 * version)
+    threads = int(sp.threads) if int(sp.threads) > 0 else max(1, len(os.sched_getaffinity(0)) - 2)
+    engine = _engine.SelfPlayEngine(dict(cfg.search), gpg, G, threads, int(sp.cache_log2), seed + 7919 * version)
     engine.set_model_version(version)
     writer = ShardWriter(rd.worker_dir("local"), int(sp.shard_samples))
     sets = load_sets(rc.eval_sets)
@@ -95,7 +116,7 @@ def run(cfg, run_dir: str, minutes: float | None = None):
         torch.cuda.synchronize()
         publish()
         t = time.time()
-        res = evaluate_model(runner, sets, rc, threads=int(sp.threads), seed=seed)
+        res = evaluate_model(runner, sets, rc, threads=threads, seed=seed)
         flat = flat_eval(res)
         for k, v in flat.items():
             tb.add_scalar(f"eval/{k}", v, trainer.step)
@@ -130,7 +151,7 @@ def run(cfg, run_dir: str, minutes: float | None = None):
     while True:
         now = time.time()
         elapsed = now - t_start
-        if elapsed >= budget:
+        if elapsed >= budget or _STOP["flag"]:
             break
         for g in range(G):
             if ev[g] is not None:
@@ -206,11 +227,17 @@ def run(cfg, run_dir: str, minutes: float | None = None):
     games_total += len(g_raw)
     writer.add(s_raw, g_raw, version)
     elapsed = time.time() - t_start
-    final = do_eval(elapsed)
+    if _STOP["flag"] and elapsed < budget:
+        checkpoint(elapsed)
+        tb.close()
+        print(f"[stopped] {elapsed/60:.1f} min, step {trainer.step}: resubmit to continue", flush=True)
+        return EXIT_RESUBMIT
+    do_eval(elapsed)
     checkpoint(elapsed)
+    (rd.root / "DONE").write_text(str(trainer.step))
     tb.close()
     print(f"[done] {elapsed/60:.1f} min, step {trainer.step}, games {games_total}", flush=True)
-    return final
+    return 0
 
 
 def main():
@@ -223,7 +250,7 @@ def main():
     cfg = load_config(a.config, parse_overrides(a.overrides))
     run_dir = a.run_dir or f"runs/{cfg.name}"
     Path(run_dir).mkdir(parents=True, exist_ok=True)
-    run(cfg, run_dir, a.minutes)
+    raise SystemExit(run(cfg, run_dir, a.minutes))
 
 
 if __name__ == "__main__":

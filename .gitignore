@@ -21,3 +21,6 @@ tb/
 .vscode/
 .idea/
 data/eval/*.log
+logs/
+dist/*.py
+!dist/.gitkeep

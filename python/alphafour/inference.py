@@ -39,7 +39,7 @@ class InferenceRunner:
             p.requires_grad_(False)
         self.is_cuda = self.device.type == "cuda"
         self.amp = amp and self.is_cuda
-        self.buckets = list(range(bucket, max_batch + 1, bucket))
+        self.buckets = list(range(bucket, max_batch + 1, bucket)) or [max_batch]
         if self.buckets[-1] != max_batch:
             self.buckets.append(max_batch)
         self.max_batch = max_batch

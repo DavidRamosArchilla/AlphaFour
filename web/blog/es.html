@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlphaFour — cómo funciona</title>
+<meta name="description" content="Cómo enseñamos a una red neuronal a jugar al Conecta 4 desde cero con autojuego al estilo AlphaZero, la evaluamos con un solver perfecto y comparamos una ResNet con un Transformer.">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="blog.css">
+</head>
+<body>
+<header class="top"><a href="../">● AlphaFour</a><nav><a href="../">Jugar</a><a href="index.html">English</a></nav></header>
+<article>
+<h1>Enseñar a una red neuronal a jugar al Conecta 4 desde cero</h1>
+<p class="lead">Autojuego, búsqueda en árbol de Monte Carlo, un solver perfecto como examinador y un duelo entre una ResNet y un Transformer; todo lo bastante pequeño como para ejecutarse en tu navegador.</p>
+
+<p>AlphaFour es un jugador de Conecta 4 al que nunca se le enseñó ni una partida humana ni una sola respuesta correcta. Empezó con pesos aleatorios, jugó millones de partidas contra sí mismo y aprendió de los resultados, igual que <em>AlphaZero</em> de DeepMind aprendió ajedrez y Go. Este artículo explica cómo funciona, con el mínimo código posible y algunas preguntas para pensar por el camino.</p>
+
+<h2>1. ¿Por qué el Conecta 4, si ya está resuelto?</h2>
+<p>El Conecta 4 se resolvió en 1988, de forma independiente, por James D. Allen y Victor Allis: con juego perfecto <strong>gana el primer jugador</strong>, y la única primera jugada ganadora es la columna central. Empezar en una de las dos columnas vecinas lleva a tablas; las cuatro columnas exteriores pierden. Hay unos 4,5 billones de posiciones alcanzables, lo bastante pocas como para que un programa de fuerza bruta muy ingenioso las recorra.</p>
+<p>Eso es justo lo que lo convierte en un laboratorio ideal. En ajedrez o Go nadie conoce la verdad, así que un programa solo puede compararse con otros programas. En Conecta 4 podemos construir un <strong>examinador</strong>: un solver exacto que nos dice, para cualquier posición, si cada jugada mantiene la victoria, mantiene las tablas o tira la partida. Así podemos medir con precisión cuánto se acerca a la perfección una red que ha aprendido sola.</p>
+<p>Además añadimos una restricción práctica: el jugador final debe ejecutarse <em>en tu navegador</em>, sin servidor, y responder en más o menos un segundo. "La IA más potente" significa entonces la que comete menos errores <em>con un tiempo de reflexión dado en un ordenador normal</em>, no la que tiene la GPU más grande detrás.</p>
+
+<details class="qa"><summary>Si existe un solver perfecto, ¿por qué no meter directamente el solver en el navegador?</summary>
+<p>Se puede: la página tiene un modo opcional de "solver perfecto". Pero el solver es una búsqueda escrita a mano que ha costado décadas de investigación hacer rápida, y solo funciona porque el Conecta 4 es pequeño. La gracia de AlphaFour es ver hasta dónde llega un aprendizaje <em>general</em> sin conocimiento humano, usando el solver solo para corregir el examen. La misma receta sirve para juegos que nadie sabe resolver.</p></details>
+
+<h2>2. Un tablero en dos números de 64 bits</h2>
+<p>El motor (búsqueda, autojuego y solver) está escrito en Rust, porque tiene que procesar millones de posiciones por segundo. Una posición se guarda como dos enteros: un bit por casilla para las fichas del jugador al que le toca mover, y un bit por casilla para todas las fichas. Cada columna ocupa 7 bits —6 casillas más un bit de guarda arriba—, así que desplazar un patrón nunca se "derrama" en la columna siguiente.</p>
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="numeración de bits del tablero">
+  <rect x="10" y="10" width="500" height="280" rx="14" fill="var(--board)"/>
+  <g font-family="system-ui,sans-serif" font-size="15" text-anchor="middle" fill="#fff">
+    <text x="45" y="35">c0</text><text x="115" y="35">c1</text><text x="185" y="35">c2</text><text x="255" y="35">c3</text><text x="325" y="35">c4</text><text x="395" y="35">c5</text><text x="465" y="35">c6</text>
+  </g>
+  <g font-family="ui-monospace,monospace" font-size="15" text-anchor="middle">
+    <g fill="#b9c8e6"><text x="45" y="62">6</text><text x="115" y="62">13</text><text x="185" y="62">20</text><text x="255" y="62">27</text><text x="325" y="62">34</text><text x="395" y="62">41</text><text x="465" y="62">48</text></g>
+    <g fill="#fff">
+      <text x="45" y="96">5</text><text x="115" y="96">12</text><text x="185" y="96">19</text><text x="255" y="96">26</text><text x="325" y="96">33</text><text x="395" y="96">40</text><text x="465" y="96">47</text>
+      <text x="45" y="130">4</text><text x="115" y="130">11</text><text x="185" y="130">18</text><text x="255" y="130">25</text><text x="325" y="130">32</text><text x="395" y="130">39</text><text x="465" y="130">46</text>
+      <text x="45" y="164">3</text><text x="115" y="164">10</text><text x="185" y="164">17</text><text x="255" y="164">24</text><text x="325" y="164">31</text><text x="395" y="164">38</text><text x="465" y="164">45</text>
+      <text x="45" y="198">2</text><text x="115" y="198">9</text><text x="185" y="198">16</text><text x="255" y="198">23</text><text x="325" y="198">30</text><text x="395" y="198">37</text><text x="465" y="198">44</text>
+      <text x="45" y="232">1</text><text x="115" y="232">8</text><text x="185" y="232">15</text><text x="255" y="232">22</text><text x="325" y="232">29</text><text x="395" y="232">36</text><text x="465" y="232">43</text>
+      <text x="45" y="266">0</text><text x="115" y="266">7</text><text x="185" y="266">14</text><text x="255" y="266">21</text><text x="325" y="266">28</text><text x="395" y="266">35</text><text x="465" y="266">42</text>
+    </g>
+  </g>
+  <line x1="20" y1="72" x2="500" y2="72" stroke="#b9c8e6" stroke-dasharray="4 4"/>
+</svg>
+<figcaption>Índice de bit de cada casilla. Las vecinas están a 1 bit en vertical, a 7 en horizontal y a 6 u 8 en diagonal, así que "cuatro en raya" son cuatro desplazamientos y unos pocos AND. La fila superior (6, 13, …) es la fila de guarda.</figcaption>
+</figure>
+<p>Con esta disposición, comprobar un cuatro en raya horizontal es <code>m = p &amp; (p &gt;&gt; 7); m &amp; (m &gt;&gt; 14)</code>, y lo mismo con 1, 6 y 8 para las demás direcciones. Jugar una ficha es una suma. Por eso un solo núcleo puede explorar decenas de millones de posiciones por segundo.</p>
+
+<h2>3. El examinador: un solver perfecto</h2>
+<p>Nuestro solver sigue la receta clásica que describe Pascal Pons en su excelente tutorial: búsqueda negamax con poda alfa-beta, una tabla de transposiciones (para resolver una sola vez las posiciones a las que se llega con distinto orden de jugadas), ordenar las jugadas empezando por el centro y por "cuántas amenazas crea", y no considerar nunca jugadas que dejan ganar al rival en el acto. Hace preguntas de sí/no ("¿la puntuación es mayor que <em>x</em>?") y acota la respuesta como una búsqueda binaria.</p>
+<p>Lo comprobamos con las 6.000 posiciones de prueba de Pons: <strong>las 6.000 puntuaciones son exactas</strong>, más o menos a la velocidad de su implementación de referencia en C++. A partir de ahí, todas las evaluaciones de este artículo lo usan para poner nota a AlphaFour.</p>
+<p>Importan dos notas:</p>
+<ul>
+<li><strong>Precisión débil</strong>: la jugada elegida conserva el resultado teórico (una posición ganada sigue ganada, unas tablas siguen siendo tablas). Es lo que decide las partidas.</li>
+<li><strong>Precisión estricta</strong>: la jugada elegida es la victoria <em>más rápida</em> (o la derrota más lenta).</li>
+</ul>
+<p>Solo contamos posiciones en las que la elección importa: si todas las jugadas ganan, cualquiera es "correcta" y la posición no nos dice nada.</p>
+
+<h2>4. Cómo piensa AlphaZero: búsqueda en árbol de Monte Carlo</h2>
+<p>Una red neuronal por sí sola da una intuición rápida: "la columna 4 pinta bien y creo que voy ganando". AlphaZero mejora esa intuición mirando hacia delante con <strong>búsqueda en árbol de Monte Carlo (MCTS)</strong>. Cada <em>simulación</em> baja por el árbol de variantes, añade una posición nueva, le pregunta a la red por ella y sube la respuesta hacia la raíz.</p>
+<figure>
+<svg viewBox="0 0 720 230" role="img" aria-label="los cuatro pasos de MCTS" font-family="system-ui,sans-serif" font-size="13">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+  <g transform="translate(10,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">1 · Selección</text>
+    <line x1="80" y1="25" x2="40" y2="75" stroke="var(--accent)" stroke-width="4"/><line x1="80" y1="25" x2="120" y2="75" stroke="var(--line)" stroke-width="2"/>
+    <line x1="40" y1="75" x2="20" y2="125" stroke="var(--line)" stroke-width="2"/><line x1="40" y1="75" x2="60" y2="125" stroke="var(--accent)" stroke-width="4"/>
+    <circle cx="80" cy="25" r="13" fill="var(--accent)"/><circle cx="40" cy="75" r="13" fill="var(--accent)"/><circle cx="120" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/>
+    <circle cx="20" cy="125" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="60" cy="125" r="13" fill="var(--accent)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">seguir la mejor</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">puntuación PUCT</text>
+  </g>
+  <g transform="translate(190,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">2 · Expansión</text>
+    <line x1="80" y1="25" x2="40" y2="75" stroke="var(--line)" stroke-width="2"/><line x1="80" y1="25" x2="120" y2="75" stroke="var(--line)" stroke-width="2"/>
+    <line x1="40" y1="75" x2="60" y2="125" stroke="var(--line)" stroke-width="2"/><line x1="40" y1="75" x2="20" y2="125" stroke="var(--line)" stroke-width="2"/>
+    <circle cx="80" cy="25" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="40" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="120" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="20" cy="125" r="13" fill="var(--card)" stroke="var(--muted)"/>
+    <circle cx="60" cy="125" r="13" fill="var(--yellow)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">una posición nueva</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">entra en el árbol</text>
+  </g>
+  <g transform="translate(370,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">3 · Evaluación</text>
+    <rect x="35" y="40" width="90" height="56" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="80" y="64" text-anchor="middle" fill="var(--fg)">red</text><text x="80" y="82" text-anchor="middle" fill="var(--muted)">política + valor</text>
+    <circle cx="80" cy="130" r="13" fill="var(--yellow)"/><line x1="80" y1="116" x2="80" y2="100" stroke="var(--muted)" marker-end="url(#a)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">"jugaría aquí;</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">gano un 70%"</text>
+  </g>
+  <g transform="translate(550,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">4 · Retropropagación</text>
+    <line x1="80" y1="25" x2="40" y2="75" stroke="var(--win)" stroke-width="4"/><line x1="80" y1="25" x2="120" y2="75" stroke="var(--line)" stroke-width="2"/>
+    <line x1="40" y1="75" x2="60" y2="125" stroke="var(--win)" stroke-width="4"/><line x1="40" y1="75" x2="20" y2="125" stroke="var(--line)" stroke-width="2"/>
+    <circle cx="80" cy="25" r="13" fill="var(--win)"/><circle cx="40" cy="75" r="13" fill="var(--win)"/><circle cx="120" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="20" cy="125" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="60" cy="125" r="13" fill="var(--yellow)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">actualizar visitas y</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">valores del camino</text>
+  </g>
+</svg>
+<figcaption>Una simulación. Los valores cambian de signo en cada nivel: lo que es bueno para mí es malo para mi rival.</figcaption>
+</figure>
+<p>El corazón del método es la regla que se usa en el paso 1 para decidir qué jugada explorar. Se llama <strong>PUCT</strong> y equilibra dos deseos:</p>
+<p class="formula">puntuación(jugada) = Q(jugada) + c · P(jugada) · √N / (1 + n(jugada))</p>
+<ul>
+<li><strong>Q</strong> es el valor medio encontrado hasta ahora bajo esa jugada: <em>explotación</em>, seguir estudiando lo que parece bueno.</li>
+<li><strong>P</strong> es la probabilidad previa de la red —su intuición—, y la fracción se hace más pequeña cuando la jugada acumula <strong>n</strong> de las <strong>N</strong> visitas: <em>exploración</em>, dar una oportunidad a jugadas prometedoras poco estudiadas.</li>
+</ul>
+<p>Tras unos cientos de simulaciones, la búsqueda juega la jugada <strong>más visitada</strong>. Pruébalo tú: el widget de abajo ejecuta el motor real y la red real en tu navegador. Empieza con la posición inicial, pulsa <em>+10</em> varias veces y mira cómo se concentran las visitas.</p>
+<div class="widget" id="mcts-widget">Cargando la demo interactiva…</div>
+
+<details class="qa"><summary>¿Por qué MCTS juega la jugada más visitada y no la de mayor valor?</summary>
+<p>Las visitas son una señal más robusta. Una jugada explorada solo dos veces puede tener un promedio inflado por suerte. Una jugada que siguió atrayendo visitas tuvo que seguir pareciendo buena mientras la búsqueda se esforzaba en refutarla.</p></details>
+<details class="qa"><summary>¿Por qué no usar el minimax clásico con la red como evaluación?</summary>
+<p>Minimax explora todas las respuestas a la misma profundidad, así que gasta casi todo su esfuerzo en jugadas claramente malas. MCTS deja que la intuición de la red dirija el esfuerzo hacia líneas plausibles, y puede dedicar más trabajo justo donde la evaluación es dudosa. Además promedia valores en lugar de fiarse de una sola hoja, lo que perdona los errores de una red imperfecta.</p></details>
+<details class="qa"><summary>Durante el entrenamiento se añade algo de ruido aleatorio a las probabilidades de la raíz. ¿Para qué?</summary>
+<p>Sin él, la red solo exploraría lo que ya le gusta y nunca descubriría que una jugada ignorada es en realidad mejor. El "ruido de Dirichlet" la obliga a mirar de vez en cuando jugadas que no le gustan en sus partidas de autojuego. Ese ruido nunca se usa cuando juega contra ti.</p></details>
+<details class="qa"><summary>Nuestra búsqueda conoce también algunas reglas exactas: ganar si se puede, tapar una amenaza inmediata y propagar resultados "demostrados". ¿No es hacer trampa?</summary>
+<p>Son consecuencias de las reglas, no conocimiento estratégico: cualquier búsqueda las descubriría mirando un paso más. Integrarlas ahorra evaluaciones de la red, y eso importa cuando solo tienes un segundo para pensar. Para medir su efecto con honestidad entrenamos también una versión "AlphaZero pura" sin ellas.</p></details>
+
+<h2>5. La red: qué ve y qué responde</h2>
+<p>La red mira el tablero desde el punto de vista del jugador al que le toca, como cinco "imágenes" de 6×7: mis fichas, las fichas del rival, las casillas donde caería una ficha, un plano que dice si empecé yo la partida y un plano constante (ayuda a las convoluciones a ver los bordes).</p>
+<details class="qa"><summary>¿Por qué necesita saber la red quién empezó la partida?</summary>
+<p>Por el <em>zugzwang</em>. En el Conecta 4 el tablero se llena columna a columna y, cerca del final, el jugador al que le toca mover suele verse obligado a regalar al rival la casilla que necesita. Quién acaba obligado depende de la paridad: a grandes rasgos, al primer jugador le benefician las amenazas en filas impares (1, 3, 5 contando desde abajo) y al segundo las de filas pares. La misma amenaza puede ser decisiva o inútil según quién empezó, y contar fichas para averiguarlo es sorprendentemente difícil para una red convolucional, así que se lo decimos directamente.</p></details>
+<p>Responde con tres cosas: una <strong>política</strong> (lo prometedora que es cada una de las 7 columnas), un <strong>valor</strong> dividido en probabilidades de victoria / tablas / derrota, y una estimación de cuántas jugadas quedan. La política se lee en la casilla donde caería la ficha de cada columna, lo que permite que todas las arquitecturas compartan exactamente las mismas "cabezas".</p>
+
+<h3>¿ResNet o Transformer?</h3>
+<p>AlphaZero usaba una <strong>red residual convolucional (ResNet)</strong>: pequeños filtros de 3×3 recorren el tablero y, capa tras capa, combinan patrones locales en otros más grandes. Un cuatro en raya es un patrón muy local, ideal para las convoluciones.</p>
+<p>Un <strong>Transformer</strong> (la arquitectura de los modelos de lenguaje) trata las 42 casillas como 42 tokens —un "vision transformer" con parches de 1×1— y deja que cada casilla mire a todas las demás en cada capa mediante <em>atención</em>. Por sí solo no sabe qué casillas son vecinas, así que añadimos un <strong>sesgo de posición relativa</strong> aprendido: para cada cabeza de atención y cada desplazamiento (Δfila, Δcolumna) un número aprendido que hace que la cabeza prefiera ciertas direcciones. Una cabeza puede convertirse en un "detector de diagonales" o de "misma columna". Los motores de ajedrez recientes (Leela Chess Zero) han visto que los transformers bien diseñados superan a las ResNets, mientras que un vision transformer ingenuo perdió claramente en Conecta 4 en un estudio pequeño: los detalles del diseño importan.</p>
+<p>También probamos un <strong>híbrido</strong> que intercala bloques residuales con bloques de atención. Para que el duelo sea justo, los tres reciben las mismas entradas, cabezas, funciones de pérdida y receta de entrenamiento, y los comparamos con el mismo tamaño (unos 0,5 millones de parámetros y unos 40 millones de operaciones por evaluación).</p>
+<figure><img src="img/relbias.png" alt="sesgos de posición relativa aprendidos" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Lo que aprendió el Transformer: cada cuadro muestra, para una cabeza de atención, cuánto atiende una casilla a las casillas de cada desplazamiento (centro = ella misma). Aparecen especialistas en diagonales, filas y columnas sin que nadie se lo diga.</figcaption></figure>
+
+<h2>6. Aprender jugando contra uno mismo</h2>
+<figure>
+<svg viewBox="0 0 640 180" font-family="system-ui,sans-serif" font-size="14" role="img" aria-label="bucle de entrenamiento">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+  <rect x="10" y="50" width="150" height="70" rx="12" fill="var(--card)" stroke="var(--accent)"/><text x="85" y="82" text-anchor="middle" fill="var(--fg)" font-weight="700">Autojuego</text><text x="85" y="102" text-anchor="middle" fill="var(--muted)">miles de partidas</text>
+  <rect x="245" y="50" width="150" height="70" rx="12" fill="var(--card)" stroke="var(--accent)"/><text x="320" y="82" text-anchor="middle" fill="var(--fg)" font-weight="700">Memoria</text><text x="320" y="102" text-anchor="middle" fill="var(--muted)">posiciones recientes</text>
+  <rect x="480" y="50" width="150" height="70" rx="12" fill="var(--card)" stroke="var(--accent)"/><text x="555" y="82" text-anchor="middle" fill="var(--fg)" font-weight="700">Entrenamiento</text><text x="555" y="102" text-anchor="middle" fill="var(--muted)">imitar a la búsqueda</text>
+  <line x1="162" y1="85" x2="240" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#b)"/>
+  <line x1="397" y1="85" x2="475" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#b)"/>
+  <path d="M555 122 C 555 170, 85 170, 85 125" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#b)"/>
+  <text x="320" y="168" text-anchor="middle" fill="var(--muted)">mejor red → mejores partidas → mejores datos</text>
+</svg>
+<figcaption>El bucle de AlphaZero. La red aprende a predecir la distribución de jugadas que encuentra su propia búsqueda y el resultado final de la partida.</figcaption>
+</figure>
+<p>Cada posición jugada en autojuego se convierte en un ejemplo de entrenamiento con dos objetivos: la distribución de visitas de la búsqueda (la red debe aprender a <em>adivinar</em> lo que decidiría una búsqueda larga) y el resultado de la partida (mezclado con la propia evaluación de la búsqueda, que tiene menos ruido). La red mejorada juega partidas mejores, que producen objetivos mejores: un bucle que se mejora a sí mismo sin ninguna ayuda humana.</p>
+<p>Buena parte del trabajo es ingeniería. El motor en Rust juega miles de partidas a la vez; en cada paso, cada partida pide evaluar una posición, las peticiones repetidas se agrupan y se envían a la GPU en un solo lote, y mientras la GPU trabaja con una mitad de las partidas la CPU avanza la otra mitad. En una sola RTX 4060 esto alcanza varios cientos de miles de evaluaciones de la red y varios cientos de partidas terminadas por segundo. También ayudan algunos trucos de KataGo y trabajos posteriores: la mayoría de las jugadas usan una búsqueda rápida y solo una de cada cuatro una completa (solo esas se usan como objetivo de entrenamiento), la mitad de las partidas empiezan con una apertura aleatoria corta para que la red vea también posiciones raras, y las posiciones repetidas se fusionan en la memoria.</p>
+
+<h2>7. Resultados</h2>
+<p id="results-intro">Aquí aparecerán los resultados.</p>
+<figure><img src="img/curves.png" alt="curvas de aprendizaje" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Precisión débil frente al solver durante el entrenamiento, para la red sola (izquierda) y con una búsqueda de 64 simulaciones (derecha).</figcaption></figure>
+<div id="results-table"></div>
+<figure><img src="img/time.png" alt="precisión frente al tiempo de reflexión" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Precisión según el tiempo de reflexión por jugada en un núcleo de CPU: lo que importa en el navegador.</figcaption></figure>
+
+<h2>8. Juega, y Kaggle</h2>
+<p>La <a href="../">página del juego</a> lo ejecuta todo en local: la búsqueda en Rust compilada a WebAssembly y la red ejecutada con ONNX Runtime Web (en tu GPU mediante WebGPU cuando está disponible). Puedes ver la evaluación de la IA, cambiar su tiempo de reflexión, jugar primero o segundo y activar la "evaluación perfecta" para ver qué dice el solver de cada columna. La misma red, traducida a Python y numpy, está empaquetada también como agente para la competición ConnectX de Kaggle, junto con un agente "perfecto" aparte basado en el solver.</p>
+
+<h2>Ponte a prueba</h2>
+<details class="qa"><summary>Con juego perfecto gana el primer jugador. ¿Por qué AlphaFour, jugando primero, no gana siempre al solver?</summary>
+<p>Gana, siempre que no cometa ni un solo error "débil", y en la línea principal normalmente no lo comete. Pero la perfección debe mantenerse durante 21 jugadas seguidas, en todas las líneas que elija el rival. Una precisión del 99,5 % por jugada todavía deja una probabilidad real de un fallo en una partida contra un rival que busca tus puntos débiles; por eso medimos errores por jugada y no solo resultados.</p></details>
+<details class="qa"><summary>Si la red fuera perfecta, ¿cuántas simulaciones necesitaría MCTS?</summary>
+<p>Una: la jugada preferida por la red ya sería la óptima y su valor ya sería exacto. La búsqueda es la forma de corregir una intuición imperfecta: cuanto más débil es la red, más simulaciones necesita para llegar a la misma precisión.</p></details>
+<details class="qa"><summary>¿Por qué aquí una red más pequeña puede ser "más potente" que una grande?</summary>
+<p>Porque el presupuesto es tiempo, no simulaciones. Una red tres veces más rápida consigue tres veces más simulaciones en el mismo segundo, y en el Conecta 4 esa búsqueda extra puede compensar con creces una intuición un poco menos precisa.</p></details>
+</article>
+<footer>AlphaFour · <a href="../">Jugar</a> · <a href="index.html">Read in English</a></footer>
+<script type="module">
+import { mountMctsWidget } from "./mcts-widget.js";
+mountMctsWidget(document.getElementById("mcts-widget"), "es", "3323").catch((e) => { document.getElementById("mcts-widget").textContent = "Demo no disponible: " + e; });
+</script>
+</body>
+</html>

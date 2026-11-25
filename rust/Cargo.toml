@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "py", "cli"]
+members = ["core", "py", "cli", "wasm"]
 default-members = ["core", "cli"]
 
 [workspace.package]

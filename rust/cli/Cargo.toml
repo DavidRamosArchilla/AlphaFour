@@ -12,3 +12,7 @@ path = "src/main.rs"
 [dependencies]
 alphafour-core = { path = "../core" }
 rayon.workspace = true
+
+[[bin]]
+name = "af-kaggle"
+path = "src/kaggle.rs"

@@ -1,0 +1,59 @@
+# Experiment matrix. Submit with
+#   python scripts/submit_matrix.py configs/matrix/cluster.yaml [--only REGEX] [--dry-run]
+# Each experiment expands its `grid` (cartesian product); `{key}` in names is filled from the grid.
+# Overrides are dotted keys passed to the config (see python/alphafour/config.py DEFAULTS).
+defaults:
+  script: scripts/slurm/single_gpu.sbatch
+  sbatch: {time: "72:00:00", cpus-per-task: 16, gres: "gpu:1", mem: 64G}
+
+experiments:
+  # E1 — architecture head-to-head: AlphaZero runs, identical settings, equal wall-clock (48 h), 3 seeds.
+  - name: e1_{model}_s{seed}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s, transformer_s, hybrid_s, resnet_m, transformer_m, hybrid_m], seed: [0, 1, 2]}
+    per_model: {transformer_s: {train.weight_decay: 0.05}, transformer_m: {train.weight_decay: 0.05, train.lr: 1.0e-3}, resnet_m: {train.lr: 1.5e-3}, hybrid_m: {train.lr: 1.5e-3}}
+
+  # E2 — ablations at the S tier (24 h, seed 0). Change `model` to the E1 winner if it is not resnet_s.
+  - name: e2_pure_{model}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s]}
+    overrides: {search.tactics: false, search.solver_bounds: false, search.adjudicate: false, run.minutes: 1440}
+  - name: e2_nopcr_{model}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s]}
+    overrides: {search.p_full: 1.0, search.full_visits: 225, search.fast_visits: 225, run.minutes: 1440}
+  - name: e2_zonly_{model}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s]}
+    overrides: {train.value_lambda: 0.0, run.minutes: 1440}
+  - name: e2_qonly_{model}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s]}
+    overrides: {train.value_lambda: 1.0, run.minutes: 1440}
+  - name: e2_nodedup_{model}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s]}
+    overrides: {train.dedup: false, run.minutes: 1440}
+  - name: e2_noprefix_{model}
+    config: configs/runs/cluster_rl.yaml
+    grid: {model: [resnet_s]}
+    overrides: {search.prefix_prob: 0.0, run.minutes: 1440}
+  - name: e2_smolgen_transformer_s
+    config: configs/runs/cluster_rl.yaml
+    overrides: {model: {preset: transformer_s, smolgen: 64}, train.weight_decay: 0.05, run.minutes: 1440}
+  - name: e2_absonly_transformer_s
+    config: configs/runs/cluster_rl.yaml
+    overrides: {model: {preset: transformer_s, rel_bias: false}, train.weight_decay: 0.05, run.minutes: 1440}
+
+  # E3 — large teacher on cluster A (2×H200, roles mode, ~6 days). Pick the family that won E1.
+  - name: e3_teacher_{model}
+    script: scripts/slurm/roles.sbatch
+    sbatch: {time: "7-00:00:00", gres: "gpu:2", cpus-per-task: 32, mem: 128G}
+    config: configs/runs/cluster_teacher.yaml
+    grid: {model: [resnet_l]}
+
+  # CPU jobs: exact labels and opening books (no GPU).
+  - name: cpu_book8
+    script: scripts/slurm/cpu.sbatch
+    sbatch: {cpus-per-task: 64, time: "72:00:00", mem: 64G}
+    command: [rust/target/release/af, book, --depth, "8", --out, data/books/book8.af4b, --tt-log2, "30"]

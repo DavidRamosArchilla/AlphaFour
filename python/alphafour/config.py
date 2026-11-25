@@ -62,6 +62,7 @@ DEFAULTS: dict = {
         "publish_every": 200,
         "total_steps": 0,  # 0 = open-ended (no final decay)
         "decay_frac": 0.15,
+        "init_from": None,  # model file to initialise the weights (distillation / fine-tuning)
         # torch.compile of the training step gave NaN gradients (torch 2.7, bf16); eager is stable
         "compile": False,
     },

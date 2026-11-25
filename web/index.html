@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AlphaFour</title>
+  <meta name="description" content="Play Connect 4 against a neural network trained from scratch with AlphaZero-style self-play. Runs in your browser.">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><h1 data-i18n="title">AlphaFour</h1></div>
+    <nav>
+      <a href="blog/" id="blog-link" data-i18n="readBlog">How does it work? Read the blog →</a>
+      <div class="lang" role="group" aria-label="language">
+        <button data-lang="en">EN</button><button data-lang="es">ES</button>
+      </div>
+    </nav>
+  </header>
+  <p class="subtitle" data-i18n="subtitle"></p>
+
+  <main class="layout">
+    <section class="board-wrap">
+      <div id="status" class="status" aria-live="polite"></div>
+      <svg id="board" viewBox="0 0 700 620" role="img" aria-label="Connect 4 board"></svg>
+      <div class="buttons">
+        <button id="new-game" class="primary" data-i18n="newGame">New game</button>
+        <button id="undo" data-i18n="undo">Undo</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="field">
+        <label data-i18n="youPlay">You play</label>
+        <div class="seg" id="side">
+          <button data-v="first" data-i18n="first">First (red)</button>
+          <button data-v="second" data-i18n="second">Second (yellow)</button>
+        </div>
+      </div>
+      <div class="field">
+        <label data-i18n="opponent">Opponent</label>
+        <div class="seg" id="opp">
+          <button data-v="ai" data-i18n="oppAI">AlphaFour</button>
+          <button data-v="perfect" data-i18n="oppPerfect">Perfect solver</button>
+        </div>
+      </div>
+      <div class="field" id="strength-field">
+        <label data-i18n="strength">Thinking time</label>
+        <div class="seg" id="strength">
+          <button data-v="300" data-i18n="fast">Fast</button>
+          <button data-v="1000" data-i18n="normal">Normal</button>
+          <button data-v="3000" data-i18n="strong">Strong</button>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="show-ai" checked> <span data-i18n="showAI">Show AI analysis</span></label>
+      <label class="check"><input type="checkbox" id="show-solver"> <span data-i18n="showSolver">Show perfect evaluation</span></label>
+
+      <div id="ai-analysis" class="analysis">
+        <h3 data-i18n="aiView">AlphaFour's evaluation</h3>
+        <div class="wdl"><span class="w"></span><span class="d"></span><span class="l"></span></div>
+        <div class="wdl-legend"><span id="wdl-text"></span></div>
+        <h3 data-i18n="visits">Search visits per column</h3>
+        <div id="visit-bars" class="bars"></div>
+        <div id="sim-count" class="muted"></div>
+      </div>
+      <div id="solver-analysis" class="analysis hidden">
+        <h3 data-i18n="solverView">Perfect play</h3>
+        <div id="solver-cells" class="solver-cells"></div>
+      </div>
+      <div id="backend" class="muted"></div>
+    </aside>
+  </main>
+  <footer><span data-i18n="footer"></span> · <a href="https://github.com/" id="repo-link">GitHub</a></footer>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

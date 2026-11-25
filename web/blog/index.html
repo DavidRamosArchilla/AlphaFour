@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlphaFour — how it works</title>
+<meta name="description" content="How we taught a neural network Connect 4 from scratch with AlphaZero-style self-play, graded it with a perfect solver, and compared a ResNet with a Transformer.">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="blog.css">
+</head>
+<body>
+<header class="top"><a href="../">● AlphaFour</a><nav><a href="../">Play</a><a href="es.html">Español</a></nav></header>
+<article>
+<h1>Teaching a neural network Connect 4 from scratch</h1>
+<p class="lead">Self-play, Monte-Carlo tree search, a perfect solver as the examiner, and a duel between a ResNet and a Transformer — all small enough to run in your browser.</p>
+
+<p>AlphaFour is a Connect 4 player that was never shown a single human game or a single correct answer. It started from random weights, played millions of games against itself, and learned from the results, exactly like DeepMind's <em>AlphaZero</em> learned chess and Go. This post explains how it works, with as little code as possible and a few questions to think about along the way.</p>
+
+<h2>1. Why Connect 4, if it is already solved?</h2>
+<p>Connect 4 was solved in 1988, independently by James D. Allen and Victor Allis: with perfect play the <strong>first player wins</strong>, and the only winning first move is the middle column. Starting in one of the two columns next to it leads to a draw; the four outer columns lose. There are about 4.5 trillion reachable positions, which is small enough for a clever brute-force program to search.</p>
+<p>That is exactly what makes it a great laboratory. In chess or Go nobody knows the truth, so a program can only be compared with other programs. In Connect 4 we can build an <strong>examiner</strong>: an exact solver that tells us, for any position, whether each move keeps a win, keeps a draw, or throws the game away. So we can measure precisely how close a self-taught network gets to perfection.</p>
+<p>We also added a practical constraint: the final player must run <em>in your browser</em>, without a server, and answer in about a second. "The most powerful AI" therefore means the one that makes the fewest mistakes <em>for a given thinking time on an ordinary computer</em>, not the one with the biggest GPU behind it.</p>
+
+<details class="qa"><summary>If a perfect solver exists, why not just put the solver in the browser?</summary>
+<p>You can — the page has an optional "perfect solver" mode. But the solver is a hand-written search that took decades of research to make fast, and it only works because Connect 4 is tiny. The point of AlphaFour is to see how far <em>general</em> learning gets with no human knowledge, using the solver only to grade the exam. The same recipe works for games nobody can solve.</p></details>
+
+<h2>2. A board in two 64-bit numbers</h2>
+<p>The engine (search, self-play and solver) is written in Rust, because it has to process millions of positions per second. A position is stored as two integers: one bit per cell for the stones of the player to move, and one bit per cell for all stones. Each column takes 7 bits — 6 cells plus a guard bit on top, so shifting a pattern never spills into the next column.</p>
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="bit numbering of the board">
+  <rect x="10" y="10" width="500" height="280" rx="14" fill="var(--board)"/>
+  <g font-family="system-ui,sans-serif" font-size="15" text-anchor="middle" fill="#fff">
+    <text x="45" y="35">c0</text><text x="115" y="35">c1</text><text x="185" y="35">c2</text><text x="255" y="35">c3</text><text x="325" y="35">c4</text><text x="395" y="35">c5</text><text x="465" y="35">c6</text>
+  </g>
+  <g font-family="ui-monospace,monospace" font-size="15" text-anchor="middle">
+    <!-- guard row -->
+    <g fill="#b9c8e6"><text x="45" y="62">6</text><text x="115" y="62">13</text><text x="185" y="62">20</text><text x="255" y="62">27</text><text x="325" y="62">34</text><text x="395" y="62">41</text><text x="465" y="62">48</text></g>
+    <g fill="#fff">
+      <text x="45" y="96">5</text><text x="115" y="96">12</text><text x="185" y="96">19</text><text x="255" y="96">26</text><text x="325" y="96">33</text><text x="395" y="96">40</text><text x="465" y="96">47</text>
+      <text x="45" y="130">4</text><text x="115" y="130">11</text><text x="185" y="130">18</text><text x="255" y="130">25</text><text x="325" y="130">32</text><text x="395" y="130">39</text><text x="465" y="130">46</text>
+      <text x="45" y="164">3</text><text x="115" y="164">10</text><text x="185" y="164">17</text><text x="255" y="164">24</text><text x="325" y="164">31</text><text x="395" y="164">38</text><text x="465" y="164">45</text>
+      <text x="45" y="198">2</text><text x="115" y="198">9</text><text x="185" y="198">16</text><text x="255" y="198">23</text><text x="325" y="198">30</text><text x="395" y="198">37</text><text x="465" y="198">44</text>
+      <text x="45" y="232">1</text><text x="115" y="232">8</text><text x="185" y="232">15</text><text x="255" y="232">22</text><text x="325" y="232">29</text><text x="395" y="232">36</text><text x="465" y="232">43</text>
+      <text x="45" y="266">0</text><text x="115" y="266">7</text><text x="185" y="266">14</text><text x="255" y="266">21</text><text x="325" y="266">28</text><text x="395" y="266">35</text><text x="465" y="266">42</text>
+    </g>
+  </g>
+  <line x1="20" y1="72" x2="500" y2="72" stroke="#b9c8e6" stroke-dasharray="4 4"/>
+</svg>
+<figcaption>Bit index of every cell. Neighbours are 1 bit apart vertically, 7 horizontally and 6 or 8 diagonally, so "four in a row" is four shifts and a few ANDs. The top row (6, 13, …) is the guard row.</figcaption>
+</figure>
+<p>With this layout, checking for a four is <code>m = p &amp; (p &gt;&gt; 7); m &amp; (m &gt;&gt; 14)</code> for the horizontal direction, and the same with 1, 6 and 8 for the others. Playing a move is one addition. This is why a single CPU core can explore tens of millions of positions per second.</p>
+
+<h2>3. The examiner: a perfect solver</h2>
+<p>Our solver follows the classic recipe described by Pascal Pons in his excellent tutorial: negamax search with alpha-beta pruning, a transposition table (so positions reached by different move orders are solved once), centre-first move ordering refined by "how many threats does this move create", and never considering moves that let the opponent win immediately. It asks yes/no questions ("is the score above <em>x</em>?") and narrows the answer down like a binary search.</p>
+<p>We checked it on Pons' 6,000 benchmark positions: <strong>all 6,000 scores are exact</strong>, at about the speed of his C++ reference. From then on, every evaluation in this post uses it to grade AlphaFour.</p>
+<p>Two grades matter:</p>
+<ul>
+<li><strong>Weak accuracy</strong>: the chosen move keeps the game-theoretic result (a won position stays won, a drawn one stays drawn). This is what decides games.</li>
+<li><strong>Strict accuracy</strong>: the chosen move is the <em>fastest</em> win (or slowest loss).</li>
+</ul>
+<p>We only count positions where the choice matters — if every move wins, any move is "correct" and the position tells us nothing.</p>
+
+<h2>4. How AlphaZero thinks: Monte-Carlo tree search</h2>
+<p>A neural network alone gives a quick intuition: "column 4 looks good, and I think I'm winning". AlphaZero improves that intuition by looking ahead with <strong>Monte-Carlo tree search (MCTS)</strong>. Each <em>simulation</em> walks down the tree of variations, adds one new position, asks the network about it, and passes the answer back up.</p>
+<figure>
+<svg viewBox="0 0 720 230" role="img" aria-label="the four steps of MCTS" font-family="system-ui,sans-serif" font-size="13">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+  <g transform="translate(10,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">1 · Select</text>
+    <line x1="80" y1="25" x2="40" y2="75" stroke="var(--accent)" stroke-width="4"/><line x1="80" y1="25" x2="120" y2="75" stroke="var(--line)" stroke-width="2"/>
+    <line x1="40" y1="75" x2="20" y2="125" stroke="var(--line)" stroke-width="2"/><line x1="40" y1="75" x2="60" y2="125" stroke="var(--accent)" stroke-width="4"/>
+    <circle cx="80" cy="25" r="13" fill="var(--accent)"/><circle cx="40" cy="75" r="13" fill="var(--accent)"/><circle cx="120" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/>
+    <circle cx="20" cy="125" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="60" cy="125" r="13" fill="var(--accent)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">follow the best</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">PUCT score</text>
+  </g>
+  <g transform="translate(190,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">2 · Expand</text>
+    <line x1="80" y1="25" x2="40" y2="75" stroke="var(--line)" stroke-width="2"/><line x1="80" y1="25" x2="120" y2="75" stroke="var(--line)" stroke-width="2"/>
+    <line x1="40" y1="75" x2="60" y2="125" stroke="var(--line)" stroke-width="2"/><line x1="40" y1="75" x2="20" y2="125" stroke="var(--line)" stroke-width="2"/>
+    <circle cx="80" cy="25" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="40" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="120" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="20" cy="125" r="13" fill="var(--card)" stroke="var(--muted)"/>
+    <circle cx="60" cy="125" r="13" fill="var(--yellow)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">a new position</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">joins the tree</text>
+  </g>
+  <g transform="translate(370,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">3 · Evaluate</text>
+    <rect x="35" y="40" width="90" height="56" rx="10" fill="var(--card)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="80" y="64" text-anchor="middle" fill="var(--fg)">network</text><text x="80" y="82" text-anchor="middle" fill="var(--muted)">policy + value</text>
+    <circle cx="80" cy="130" r="13" fill="var(--yellow)"/><line x1="80" y1="116" x2="80" y2="100" stroke="var(--muted)" marker-end="url(#a)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">"I'd play here;</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">I'm 70% winning"</text>
+  </g>
+  <g transform="translate(550,20)">
+    <text x="80" y="0" text-anchor="middle" font-weight="700" fill="var(--fg)">4 · Back up</text>
+    <line x1="80" y1="25" x2="40" y2="75" stroke="var(--win)" stroke-width="4"/><line x1="80" y1="25" x2="120" y2="75" stroke="var(--line)" stroke-width="2"/>
+    <line x1="40" y1="75" x2="60" y2="125" stroke="var(--win)" stroke-width="4"/><line x1="40" y1="75" x2="20" y2="125" stroke="var(--line)" stroke-width="2"/>
+    <circle cx="80" cy="25" r="13" fill="var(--win)"/><circle cx="40" cy="75" r="13" fill="var(--win)"/><circle cx="120" cy="75" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="20" cy="125" r="13" fill="var(--card)" stroke="var(--muted)"/><circle cx="60" cy="125" r="13" fill="var(--yellow)"/>
+    <text x="80" y="170" text-anchor="middle" fill="var(--muted)">update visits and</text><text x="80" y="186" text-anchor="middle" fill="var(--muted)">values on the path</text>
+  </g>
+</svg>
+<figcaption>One simulation. Values flip sign at every level: what is good for me is bad for my opponent.</figcaption>
+</figure>
+<p>The heart of the method is the rule used in step 1 to pick which move to explore. It is called <strong>PUCT</strong> and balances two wishes:</p>
+<p class="formula">score(move) = Q(move) + c · P(move) · √N / (1 + n(move))</p>
+<ul>
+<li><strong>Q</strong> is the average value found so far below that move — <em>exploitation</em>: keep studying what looks good.</li>
+<li><strong>P</strong> is the network's prior — its gut feeling — and the fraction shrinks as the move gets <strong>n</strong> visits out of <strong>N</strong> — <em>exploration</em>: give promising but unexplored moves a chance.</li>
+</ul>
+<p>After a few hundred simulations the search plays the <strong>most visited</strong> move. Try it yourself: the widget below runs the real engine and the real network in your browser. Start with the preset position and press <em>+10</em> a few times; watch the visits concentrate.</p>
+<div class="widget" id="mcts-widget">Loading the interactive demo…</div>
+
+<details class="qa"><summary>Why does MCTS play the most visited move and not the one with the best value?</summary>
+<p>Visits are a more robust signal. A move that was explored only twice could have a lucky, inflated average. A move that kept attracting visits had to keep looking good while the search tried hard to refute it.</p></details>
+<details class="qa"><summary>Why not use classic minimax with the network as evaluation?</summary>
+<p>Minimax explores every reply to the same depth, so most of its effort goes into obviously bad moves. MCTS lets the network's prior steer the effort towards plausible lines, and it can use more effort exactly where the evaluation is uncertain. It also averages values instead of trusting a single leaf, which is forgiving towards a noisy network.</p></details>
+<details class="qa"><summary>During training, a bit of random noise is added to the priors at the root. Why?</summary>
+<p>Without it, the network would only ever explore what it already likes, and could never discover that an ignored move is actually better. "Dirichlet noise" forces it to occasionally give unloved moves a proper look in its self-play games. The noise is never used when playing you.</p></details>
+<details class="qa"><summary>Our search also knows a few exact rules: take a win now, block an immediate threat, and pass up "proven" results. Isn't that cheating?</summary>
+<p>They are consequences of the rules, not knowledge of strategy: any search would discover them after one more step. Building them in saves network evaluations, which matters when you only have a second to think. To measure their effect honestly we also train a strictly "pure AlphaZero" version without them.</p></details>
+
+<h2>5. The network: what it sees and what it says</h2>
+<p>The network looks at the board from the point of view of the player to move, as five 6×7 "images": my stones, the opponent's stones, the cells where a stone would land, a plane that says whether I started the game, and a constant plane (it helps convolutions see the edges).</p>
+<details class="qa"><summary>Why does the network need to know who started the game?</summary>
+<p>Because of <em>zugzwang</em>. In Connect 4 the board fills up column by column, and near the end the player who must move is often forced to give the opponent the cell they need. Who ends up forced depends on parity: roughly, the first player benefits from threats on odd rows (1, 3, 5 counting from the bottom) and the second player from threats on even rows. The same threat can be decisive or useless depending on who started, and counting stones to work it out is surprisingly hard for a convolutional network, so we simply tell it.</p></details>
+<p>It answers with three things: a <strong>policy</strong> (how promising each of the 7 columns is), a <strong>value</strong> split into win / draw / loss probabilities, and a guess of how many moves are left. The policy is read from the cell where the stone would land in each column, which lets every architecture share exactly the same "heads".</p>
+
+<h3>ResNet or Transformer?</h3>
+<p>AlphaZero used a <strong>residual convolutional network (ResNet)</strong>: small 3×3 filters slide over the board and, layer after layer, combine local patterns into bigger ones. Four in a row is a very local pattern, which suits convolutions perfectly.</p>
+<p>A <strong>Transformer</strong> (the architecture behind language models) treats the 42 cells as 42 tokens — a "vision transformer" with 1×1 patches — and lets every cell look at every other cell in each layer through <em>attention</em>. On its own it has no idea which cells are neighbours, so we add a learned <strong>relative position bias</strong>: for each attention head and each offset (Δrow, Δcolumn) a learned number that makes the head prefer certain directions. A head can become a "diagonal detector" or a "same column" detector. Recent chess engines (Leela Chess Zero) found that well-designed transformers beat ResNets, while a naive vision transformer lost clearly on Connect 4 in a small study — so the design details matter.</p>
+<p>We also test a <strong>hybrid</strong> that interleaves residual blocks with attention blocks. To keep the duel fair, all three get the same inputs, heads, losses and training recipe, and we compare them at the same size (about 0.5 million parameters, about 40 million operations per evaluation).</p>
+<figure><img src="img/relbias.png" alt="learned relative position biases" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>What the Transformer learned: each square shows, for one attention head, how much a cell attends to cells at each offset (centre = itself). Diagonal, row and column specialists emerge without being told.</figcaption></figure>
+
+<h2>6. Learning by playing against itself</h2>
+<figure>
+<svg viewBox="0 0 640 180" font-family="system-ui,sans-serif" font-size="14" role="img" aria-label="training loop">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+  <rect x="10" y="50" width="150" height="70" rx="12" fill="var(--card)" stroke="var(--accent)"/><text x="85" y="82" text-anchor="middle" fill="var(--fg)" font-weight="700">Self-play</text><text x="85" y="102" text-anchor="middle" fill="var(--muted)">thousands of games</text>
+  <rect x="245" y="50" width="150" height="70" rx="12" fill="var(--card)" stroke="var(--accent)"/><text x="320" y="82" text-anchor="middle" fill="var(--fg)" font-weight="700">Replay buffer</text><text x="320" y="102" text-anchor="middle" fill="var(--muted)">recent positions</text>
+  <rect x="480" y="50" width="150" height="70" rx="12" fill="var(--card)" stroke="var(--accent)"/><text x="555" y="82" text-anchor="middle" fill="var(--fg)" font-weight="700">Training</text><text x="555" y="102" text-anchor="middle" fill="var(--muted)">imitate the search</text>
+  <line x1="162" y1="85" x2="240" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#b)"/>
+  <line x1="397" y1="85" x2="475" y2="85" stroke="var(--accent)" stroke-width="2" marker-end="url(#b)"/>
+  <path d="M555 122 C 555 170, 85 170, 85 125" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#b)"/>
+  <text x="320" y="168" text-anchor="middle" fill="var(--muted)">better network → better games → better data</text>
+</svg>
+<figcaption>The AlphaZero loop. The network is trained to predict the move distribution found by its own search and the final result of the game.</figcaption>
+</figure>
+<p>Each position played in self-play becomes a training example with two targets: the search's visit distribution (the network should learn to <em>guess</em> what a long search would decide) and the outcome of the game (blended with the search's own evaluation, which is less noisy). The improved network then plays better games, which produce better targets: a self-improving loop with no human input.</p>
+<p>A lot of the work is engineering. The Rust engine runs thousands of games at the same time; at every step each game asks for one position to evaluate, the requests are deduplicated and sent to the GPU as one batch, and while the GPU works on one half of the games the CPU advances the other half. On a single RTX 4060 this reaches several hundred thousand network evaluations and several hundred finished games per second. A few tricks from KataGo and later work help too: most moves use a quick search and only a quarter get a full one (only those are used as training targets), half of the games start from a short random opening so the network also sees unusual positions, and repeated positions are merged in the replay buffer.</p>
+
+<h2>7. Results</h2>
+<p id="results-intro">Results will appear here.</p>
+<figure><img src="img/curves.png" alt="learning curves" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Weak accuracy against the solver during training, for the network alone (left) and with a 64-simulation search (right).</figcaption></figure>
+<div id="results-table"></div>
+<figure><img src="img/time.png" alt="accuracy versus thinking time" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Accuracy as a function of thinking time per move on one CPU core: what matters in the browser.</figcaption></figure>
+
+<h2>8. Play it, and Kaggle</h2>
+<p>The <a href="../">game page</a> runs everything locally: the Rust search compiled to WebAssembly and the network executed by ONNX Runtime Web (on your GPU through WebGPU when available). You can show the AI's evaluation, change its thinking time, play first or second, and switch on "perfect evaluation" to see what the solver says about each column. The same network, translated into plain Python and numpy, is also packaged as an agent for Kaggle's ConnectX competition, together with a separate "perfect" agent based on the solver.</p>
+
+<h2>Test yourself</h2>
+<details class="qa"><summary>The first player wins with perfect play. Why doesn't AlphaFour, playing first, win every game against the solver?</summary>
+<p>It does, as long as it never makes a single "weak" mistake — and in the main line it usually doesn't. But perfection must hold for 21 moves in a row, in every line the opponent chooses. A 99.5% per-move accuracy still leaves a real chance of one slip in an adversarial game, which is why we measure errors per move and not just results.</p></details>
+<details class="qa"><summary>If the network were perfect, how many simulations would MCTS need?</summary>
+<p>One: the network's preferred move would already be optimal, and its value would already be exact. Search is how an imperfect intuition gets corrected — the weaker the network, the more simulations it needs to reach the same accuracy.</p></details>
+<details class="qa"><summary>Why can a smaller network be "more powerful" than a bigger one here?</summary>
+<p>Because the budget is time, not simulations. A network that is three times faster gets three times more simulations in the same second, and in Connect 4 that extra search can more than make up for a slightly less accurate intuition.</p></details>
+</article>
+<footer>AlphaFour · <a href="../">Play</a> · <a href="es.html">Leer en español</a></footer>
+<script type="module">
+import { mountMctsWidget } from "./mcts-widget.js";
+mountMctsWidget(document.getElementById("mcts-widget"), "en", "3323").catch((e) => { document.getElementById("mcts-widget").textContent = "Demo unavailable: " + e; });
+</script>
+</body>
+</html>

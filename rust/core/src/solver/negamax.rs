@@ -70,12 +70,19 @@ pub struct Solver {
     book: Option<Arc<Book>>,
     stop: Option<Arc<AtomicBool>>,
     pub nodes: u64,
+    /// Stop (interrupt) after this many nodes; 0 = unlimited.
+    pub node_limit: u64,
     stopped: bool,
 }
 
 impl Solver {
     pub fn new(tt: Arc<TransTable>, book: Option<Arc<Book>>) -> Self {
-        Solver { tt, book, stop: None, nodes: 0, stopped: false }
+        Solver { tt, book, stop: None, nodes: 0, node_limit: 0, stopped: false }
+    }
+
+    pub fn with_node_limit(mut self, limit: u64) -> Self {
+        self.node_limit = limit;
+        self
     }
 
     pub fn with_stop(mut self, stop: Arc<AtomicBool>) -> Self {
@@ -97,6 +104,9 @@ impl Solver {
                 if s.load(Ordering::Relaxed) {
                     self.stopped = true;
                 }
+            }
+            if self.node_limit > 0 && self.nodes >= self.node_limit {
+                self.stopped = true;
             }
         }
         if self.stopped {

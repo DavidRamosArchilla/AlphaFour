@@ -2,3 +2,7 @@
 # compute nodes may differ and native builds can crash with SIGILL.
 [target.x86_64-unknown-linux-gnu]
 rustflags = ["-C", "target-cpu=x86-64-v3"]
+
+# Static binary for the Kaggle agent: baseline x86-64 + POPCNT (no AVX2 assumption).
+[target.x86_64-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=x86-64-v2", "-C", "target-feature=+crt-static"]
