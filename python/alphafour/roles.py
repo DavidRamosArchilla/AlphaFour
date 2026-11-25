@@ -264,7 +264,7 @@ def main():
     ap.add_argument("--worker-id", default=None)
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("overrides", nargs="*")
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()  # allow key=value overrides after --options
     cfg = load_config(a.config, parse_overrides(a.overrides))
     run_dir = a.run_dir or f"runs/{cfg.name}"
     Path(run_dir).mkdir(parents=True, exist_ok=True)

@@ -63,6 +63,9 @@ python scripts/submit_matrix.py configs/matrix/cluster.yaml --only '^e1_' [--par
   transformer_l or hybrid_m). Runs ~6 days.
 - **CPU jobs** — `--only '^cpu_'`: opening book (8 plies) for the web "perfect mode" and the Kaggle
   perfect agent. Very CPU-hungry; uses all `--cpus-per-task`.
+- **P (after E1)** — `--only '^probe_'`: controlled comparison, every family trained on the same
+  frozen E1 self-play data for the same number of steps (needs the `*_s0` runs of E1).
+- **D (after E3)** — `--only '^distill_'`: distil the teacher into S/XS students (then §5 fine-tune).
 
 Monitoring: `squeue -u $USER`; `tail logs/<job>.out`; per run `runs/<name>/metrics.jsonl` (JSON lines:
 `kind=train` throughput/losses, `kind=eval` solver metrics); TensorBoard in `runs/<name>/tb`.

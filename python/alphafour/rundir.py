@@ -69,9 +69,19 @@ class RunDir:
         atomic_write_bytes(self.root / "config.yaml", yaml.safe_dump(dict(cfg), sort_keys=False).encode())
 
     # models ---------------------------------------------------------------
-    def publish_model(self, version: int, state_dict: dict, meta: dict):
+    def publish_model(self, version: int, state_dict: dict, meta: dict, keep_last: int = 5, keep_every: int = 20):
         atomic_torch_save({"version": version, "state_dict": state_dict, "meta": meta}, self.root / "models" / f"model_{version:06d}.pt")
         atomic_write_bytes(self.root / "models" / "LATEST", str(version).encode())
+        # prune: keep the newest `keep_last` and every `keep_every`-th version (readers may still be
+        # loading recent files, old ones are safe to delete)
+        files = sorted((self.root / "models").glob("model_*.pt"))
+        for f in files[:-keep_last]:
+            try:
+                v = int(f.stem.split("_")[1])
+            except ValueError:
+                continue
+            if keep_every and v % keep_every != 0:
+                f.unlink(missing_ok=True)
 
     def latest_version(self) -> int | None:
         p = self.root / "models" / "LATEST"

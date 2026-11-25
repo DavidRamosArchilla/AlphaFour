@@ -79,6 +79,37 @@ def _game_job(args):
     return b.outcome()
 
 
+def _solver_move(solver, b):
+    """Strongest move: best exact score, centre-first tie-break."""
+    sc = solver.analyze(b)
+    return max((c for c in range(7) if sc[c] is not None), key=lambda c: (sc[c], -abs(c - 3)))
+
+
+def _vs_solver_job(args):
+    """Agent vs perfect solver from an opening; returns (theoretical result for the agent, actual)."""
+    from . import _engine
+
+    path, ms, opening, agent_first, book = args
+    solver = _engine.Solver(tt_log2=22, n_threads=1, book=book)
+    b = _engine.Board()
+    for c in opening:
+        b.play(c)
+    agent_side = 0 if agent_first else 1  # 0 = first player
+    # theoretical value for the agent at the start position
+    v = solver.solve(b, True) if not b.is_terminal() else 0
+    stm_is_agent = (b.ply % 2) == agent_side
+    theory = v if stm_is_agent else -v
+    while not b.is_terminal():
+        if (b.ply % 2) == agent_side:
+            col, _ = timed_search(path, b, ms)
+        else:
+            col = _solver_move(solver, b)
+        b.play(col)
+    o = b.outcome()  # +1 first wins
+    actual = 0 if o == 0 else (1 if (o == 1) == agent_first else -1)
+    return theory, actual
+
+
 def export_all(model_files, tmp):
     from .export import export_onnx, load_model_file
 
@@ -99,6 +130,8 @@ def main():
     ap.add_argument("--positions", type=int, default=400)
     ap.add_argument("--matches", action="store_true")
     ap.add_argument("--match-ms", type=float, default=100)
+    ap.add_argument("--vs-solver", action="store_true", help="games vs the perfect solver from all 2-ply openings")
+    ap.add_argument("--book", default=None, help="opening book for the solver side (data/books/*.af4b)")
     ap.add_argument("--workers", type=int, default=max(1, len(os.sched_getaffinity(0)) - 1))
     ap.add_argument("--out", default="docs/results/tournament.json")
     a = ap.parse_args()
@@ -141,6 +174,16 @@ def main():
                 key = f"{fa} vs {fb} @{a.match_ms:.0f}ms"
                 results["matches"][key] = score
                 print(f"[match] {key}: {score}", flush=True)
+        if a.vs_solver:
+            openings = [(i, j) for i in range(7) for j in range(7)]
+            for f, path, _ in models:
+                jobs = [(path, a.match_ms, o, first, a.book) for o in openings for first in (True, False)]
+                outs = pool.map(_vs_solver_job, jobs)
+                kept = sum(1 for th, ac in outs if ac >= th)
+                lost = sum(1 for th, ac in outs if ac < th)
+                key = f"{f} vs solver @{a.match_ms:.0f}ms"
+                results.setdefault("vs_solver", {})[key] = {"games": len(outs), "result_kept": kept, "result_dropped": lost, "detail": outs}
+                print(f"[vs-solver] {key}: kept the theoretical result in {kept}/{len(outs)} games", flush=True)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(results, indent=1, default=float))
 

@@ -55,7 +55,8 @@ def count_flops(model: nn.Module) -> int:
     """FLOPs of one forward pass for a single position (matmul/conv FLOPs, 2 per MAC)."""
     from torch.utils.flop_counter import FlopCounterMode
 
-    x = torch.zeros(1, 5, 6, 7)
+    dev = next(model.parameters()).device
+    x = torch.zeros(1, 5, 6, 7, device=dev)
     x[:, 2, 0, :] = 1
     x[:, 4] = 1
     was_training = model.training

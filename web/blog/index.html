@@ -104,7 +104,7 @@
 <li><strong>Q</strong> is the average value found so far below that move — <em>exploitation</em>: keep studying what looks good.</li>
 <li><strong>P</strong> is the network's prior — its gut feeling — and the fraction shrinks as the move gets <strong>n</strong> visits out of <strong>N</strong> — <em>exploration</em>: give promising but unexplored moves a chance.</li>
 </ul>
-<p>After a few hundred simulations the search plays the <strong>most visited</strong> move. Try it yourself: the widget below runs the real engine and the real network in your browser. Start with the preset position and press <em>+10</em> a few times; watch the visits concentrate.</p>
+<p>After a few hundred simulations the search plays the <strong>most visited</strong> move. Try it yourself: the widget below runs the real engine and the real network in your browser. It starts from the empty board: press <em>+10</em> a few times and watch the visits concentrate on the centre column (the only winning first move), then click on the board to explore other positions.</p>
 <div class="widget" id="mcts-widget">Loading the interactive demo…</div>
 
 <details class="qa"><summary>Why does MCTS play the most visited move and not the one with the best value?</summary>
@@ -165,7 +165,9 @@
 <footer>AlphaFour · <a href="../">Play</a> · <a href="es.html">Leer en español</a></footer>
 <script type="module">
 import { mountMctsWidget } from "./mcts-widget.js";
-mountMctsWidget(document.getElementById("mcts-widget"), "en", "3323").catch((e) => { document.getElementById("mcts-widget").textContent = "Demo unavailable: " + e; });
+import { renderResults } from "./results.js";
+renderResults("en");
+mountMctsWidget(document.getElementById("mcts-widget"), "en", "").catch((e) => { document.getElementById("mcts-widget").textContent = "Demo unavailable: " + e; });
 </script>
 </body>
 </html>

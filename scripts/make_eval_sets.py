@@ -3,7 +3,7 @@
 
   python scripts/make_eval_sets.py pons   --pons-dir data/raw/pons [--hard]
   python scripts/make_eval_sets.py random --n 4000 --min-ply 8 --max-ply 36
-  python scripts/make_eval_sets.py games  --run runs/X --n 4000      (positions from self-play games)
+  python scripts/make_eval_sets.py games  --runs runs/X runs/Y --n 2500 --min-ply 12   (self-play positions)
   python scripts/make_eval_sets.py critical --inputs data/eval/random.npz data/eval/selfplay.npz
 
 Outputs data/eval/<name>.npz with arrays "<subset>/boards" (int64 [N,2]) and "<subset>/scores"
@@ -85,21 +85,18 @@ def cmd_random(a, solver):
     np.savez_compressed(OUT / "random.npz", **{"all/boards": b, "all/scores": label(solver, b)})
 
 
-def cmd_games(a, solver):
-    """Positions from self-play games of a run (realistic distribution)."""
-    rng = np.random.default_rng(a.seed)
-    files = sorted(Path(a.run).glob("selfplay/*/g_*.npy"))
+def sample_game_positions(run: str, n: int, min_ply: int, last_frac: float, rng, seen: set):
+    files = sorted(Path(run).glob("selfplay/*/g_*.npy"), key=lambda f: f.stat().st_mtime)
+    files = files[int(len(files) * (1 - last_frac)):]
     games = np.concatenate([as_games(np.load(f)) for f in files]) if files else np.zeros(0)
-    print(f"{len(games)} games in {a.run}")
-    seen = set()
+    print(f"{len(games)} recent games in {run}")
     out = []
-    order = rng.permutation(len(games))
-    for gi in order:
+    for gi in rng.permutation(len(games)):
         g = games[gi]
-        n = int(g["n_plies"])
-        if n <= a.min_ply:
+        n_pl = int(g["n_plies"])
+        if n_pl <= min_ply:
             continue
-        ply = int(rng.integers(a.min_ply, n))
+        ply = int(rng.integers(min_ply, n_pl))
         b = _engine.Board()
         for m in g["moves"][:ply]:
             b.play(int(m))
@@ -110,11 +107,25 @@ def cmd_games(a, solver):
             continue
         seen.add(k)
         out.append((b.pos, b.mask))
-        if len(out) >= a.n:
+        if len(out) >= n:
             break
-    b = np.array(out, dtype=np.int64)
-    print(f"selfplay: {len(b)} positions")
-    np.savez_compressed(OUT / f"{a.name}.npz", **{"all/boards": b, "all/scores": label(solver, b)})
+    return np.array(out, dtype=np.int64).reshape(-1, 2)
+
+
+def cmd_games(a, solver):
+    """Positions from recent self-play games of one or more runs (realistic distribution); one
+    subset per run, merged into data/eval/<name>.npz (existing subsets are kept)."""
+    rng = np.random.default_rng(a.seed)
+    path = OUT / f"{a.name}.npz"
+    arrays = dict(np.load(path)) if path.exists() else {}
+    seen = set()
+    for run in a.runs:
+        b = sample_game_positions(run, a.n, a.min_ply, a.last_frac, rng, seen)
+        sub = Path(run).name
+        print(f"{sub}: {len(b)} positions")
+        arrays[f"{sub}/boards"] = b
+        arrays[f"{sub}/scores"] = label(solver, b)
+        np.savez_compressed(path, **arrays)
 
 
 def cmd_critical(a, solver):
@@ -144,7 +155,8 @@ def main():
     ap.add_argument("--n", type=int, default=4000)
     ap.add_argument("--min-ply", type=int, default=8)
     ap.add_argument("--max-ply", type=int, default=36)
-    ap.add_argument("--run", default="")
+    ap.add_argument("--runs", nargs="*", default=[])
+    ap.add_argument("--last-frac", type=float, default=0.3)
     ap.add_argument("--name", default="selfplay")
     ap.add_argument("--inputs", nargs="*", default=[])
     ap.add_argument("--threads", type=int, default=0)

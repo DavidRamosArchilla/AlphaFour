@@ -103,7 +103,7 @@
 <li><strong>Q</strong> es el valor medio encontrado hasta ahora bajo esa jugada: <em>explotación</em>, seguir estudiando lo que parece bueno.</li>
 <li><strong>P</strong> es la probabilidad previa de la red —su intuición—, y la fracción se hace más pequeña cuando la jugada acumula <strong>n</strong> de las <strong>N</strong> visitas: <em>exploración</em>, dar una oportunidad a jugadas prometedoras poco estudiadas.</li>
 </ul>
-<p>Tras unos cientos de simulaciones, la búsqueda juega la jugada <strong>más visitada</strong>. Pruébalo tú: el widget de abajo ejecuta el motor real y la red real en tu navegador. Empieza con la posición inicial, pulsa <em>+10</em> varias veces y mira cómo se concentran las visitas.</p>
+<p>Tras unos cientos de simulaciones, la búsqueda juega la jugada <strong>más visitada</strong>. Pruébalo tú: el widget de abajo ejecuta el motor real y la red real en tu navegador. Empieza con el tablero vacío: pulsa <em>+10</em> varias veces y mira cómo las visitas se concentran en la columna central (la única primera jugada ganadora); después haz clic en el tablero para explorar otras posiciones.</p>
 <div class="widget" id="mcts-widget">Cargando la demo interactiva…</div>
 
 <details class="qa"><summary>¿Por qué MCTS juega la jugada más visitada y no la de mayor valor?</summary>
@@ -164,7 +164,9 @@
 <footer>AlphaFour · <a href="../">Jugar</a> · <a href="index.html">Read in English</a></footer>
 <script type="module">
 import { mountMctsWidget } from "./mcts-widget.js";
-mountMctsWidget(document.getElementById("mcts-widget"), "es", "3323").catch((e) => { document.getElementById("mcts-widget").textContent = "Demo no disponible: " + e; });
+import { renderResults } from "./results.js";
+renderResults("es");
+mountMctsWidget(document.getElementById("mcts-widget"), "es", "").catch((e) => { document.getElementById("mcts-widget").textContent = "Demo no disponible: " + e; });
 </script>
 </body>
 </html>

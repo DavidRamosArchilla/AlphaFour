@@ -1,0 +1,34 @@
+{
+ "runs": [
+  {
+   "name": "local_resnet_s",
+   "family": "resnet",
+   "minutes": 70.00004547834396,
+   "games": 2995547,
+   "games_per_s": 712.7711283865842,
+   "evals_per_s": 386834.00464031176,
+   "raw/weak_acc": 0.83423021813481,
+   "raw/strict_acc": 0.7124878241079918,
+   "raw/value_acc": 0.8361666666666667,
+   "mcts64/weak_acc": 0.9861083593491481,
+   "mcts64/strict_acc": 0.9199100816946232,
+   "mcts64/value_acc": 0.7083333333333334,
+   "per_set": {}
+  },
+  {
+   "name": "local_transformer_s",
+   "family": "transformer",
+   "minutes": 70.00024609963098,
+   "games": 621141,
+   "games_per_s": 147.79121950281848,
+   "evals_per_s": 118156.98408544781,
+   "raw/weak_acc": 0.7471220200637344,
+   "raw/strict_acc": 0.60024284425027,
+   "raw/value_acc": 0.7830555555555555,
+   "mcts64/weak_acc": 0.9696451408615102,
+   "mcts64/strict_acc": 0.9001865040472167,
+   "mcts64/value_acc": 0.6890000000000001,
+   "per_set": {}
+  }
+ ]
+}

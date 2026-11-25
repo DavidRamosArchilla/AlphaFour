@@ -1,0 +1,15 @@
+{
+ "model": {
+  "arch": "resnet",
+  "channels": 64,
+  "blocks": 6
+ },
+ "params": 488774,
+ "flops": 37494400,
+ "name": "local_resnet_s",
+ "step": 65059,
+ "games": 2995547,
+ "elapsed": 4200.002728700638,
+ "version": 333,
+ "source": "runs/local_resnet_s (70 min, RTX 4060)"
+}

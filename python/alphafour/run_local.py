@@ -246,7 +246,7 @@ def main():
     ap.add_argument("--run-dir", default=None)
     ap.add_argument("--minutes", type=float, default=None)
     ap.add_argument("overrides", nargs="*")
-    a = ap.parse_args()
+    a = ap.parse_intermixed_args()
     cfg = load_config(a.config, parse_overrides(a.overrides))
     run_dir = a.run_dir or f"runs/{cfg.name}"
     Path(run_dir).mkdir(parents=True, exist_ok=True)

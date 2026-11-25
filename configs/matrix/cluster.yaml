@@ -57,3 +57,24 @@ experiments:
     script: scripts/slurm/cpu.sbatch
     sbatch: {cpus-per-task: 64, time: "72:00:00", mem: 64G}
     command: [rust/target/release/af, book, --depth, "8", --out, data/books/book8.af4b, --tt-log2, "30"]
+
+  # P — controlled probe on E1 self-play data (submit after E1 finished): same data/steps for all families.
+  - name: probe_e1_s
+    script: scripts/slurm/gpu_cmd.sbatch
+    sbatch: {time: "24:00:00", gres: "gpu:1", cpus-per-task: 16, mem: 96G}
+    command: [python, -m, alphafour.probe, --data, runs/e1_resnet_s_s0, runs/e1_transformer_s_s0, runs/e1_hybrid_s_s0,
+              --models, resnet_s, transformer_s, hybrid_s, --steps, "40000", --batch, "2048", --max-samples, "12000000",
+              --eval-every, "5000", --out, runs/probe_e1_s]
+  - name: probe_e1_m
+    script: scripts/slurm/gpu_cmd.sbatch
+    sbatch: {time: "48:00:00", gres: "gpu:1", cpus-per-task: 16, mem: 96G}
+    command: [python, -m, alphafour.probe, --data, runs/e1_resnet_m_s0, runs/e1_transformer_m_s0, runs/e1_hybrid_m_s0,
+              --models, resnet_m, transformer_m, hybrid_m, --steps, "40000", --batch, "2048", --max-samples, "12000000",
+              --eval-every, "5000", --out, runs/probe_e1_m]
+
+  # D — distil the E3 teacher into deployable students (after E3), then fine-tune with RL (see runbook §5).
+  - name: distill_e3
+    script: scripts/slurm/gpu_cmd.sbatch
+    sbatch: {time: "24:00:00", gres: "gpu:1", cpus-per-task: 16, mem: 128G}
+    command: [python, -m, alphafour.probe, --data, runs/e3_teacher_resnet_l, --models, resnet_s, transformer_s, hybrid_s, resnet_xs,
+              --steps, "60000", --batch, "2048", --max-samples, "20000000", --eval-every, "10000", --out, runs/distill_e3, --save-models]
