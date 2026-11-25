@@ -1,0 +1,83 @@
+{
+ "accuracy": {
+  "runs/local_resnet_s/models/model_000333.pt@100ms": {
+   "weak_acc": 1.0,
+   "weak_err": 0.0,
+   "weak_ci": [
+    0.9863211148205965,
+    1.0
+   ],
+   "strict_acc": 0.9192307692307692,
+   "n_weak": 277,
+   "n_strict": 520,
+   "mean_visits": 3629.0583333333334
+  },
+  "runs/local_resnet_s/models/model_000333.pt@300ms": {
+   "weak_acc": 0.9963898916967509,
+   "weak_err": 0.0036101083032491488,
+   "weak_ci": [
+    0.979837203593191,
+    0.999362459134838
+   ],
+   "strict_acc": 0.9288461538461539,
+   "n_weak": 277,
+   "n_strict": 520,
+   "mean_visits": 15527.081666666667
+  },
+  "runs/local_resnet_s/models/model_000333.pt@1000ms": {
+   "weak_acc": 0.9963898916967509,
+   "weak_err": 0.0036101083032491488,
+   "weak_ci": [
+    0.979837203593191,
+    0.999362459134838
+   ],
+   "strict_acc": 0.9307692307692308,
+   "n_weak": 277,
+   "n_strict": 520,
+   "mean_visits": 36934.50833333333
+  },
+  "runs/local_transformer_s/models/model_000078.pt@100ms": {
+   "weak_acc": 0.9602888086642599,
+   "weak_err": 0.03971119133574008,
+   "weak_ci": [
+    0.9303013040337462,
+    0.9776838377686079
+   ],
+   "strict_acc": 0.8480769230769231,
+   "n_weak": 277,
+   "n_strict": 520,
+   "mean_visits": 291.0683333333333
+  },
+  "runs/local_transformer_s/models/model_000078.pt@300ms": {
+   "weak_acc": 0.9711191335740073,
+   "weak_err": 0.028880866425992746,
+   "weak_ci": [
+    0.9440548914069894,
+    0.9852946066730671
+   ],
+   "strict_acc": 0.8653846153846154,
+   "n_weak": 277,
+   "n_strict": 520,
+   "mean_visits": 4553.4783333333335
+  },
+  "runs/local_transformer_s/models/model_000078.pt@1000ms": {
+   "weak_acc": 0.9891696750902527,
+   "weak_err": 0.010830324909747335,
+   "weak_ci": [
+    0.9686466862092185,
+    0.9963100723336755
+   ],
+   "strict_acc": 0.8865384615384615,
+   "n_weak": 277,
+   "n_strict": 520,
+   "mean_visits": 17071.26
+  }
+ },
+ "matches": {
+  "runs/local_resnet_s/models/model_000333.pt vs runs/local_transformer_s/models/model_000078.pt @100ms": {
+   "a_wins": 61,
+   "b_wins": 14,
+   "draws": 23
+  }
+ }
+}

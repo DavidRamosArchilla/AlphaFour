@@ -135,12 +135,12 @@ def main():
     ap.add_argument("--workers", type=int, default=max(1, len(os.sched_getaffinity(0)) - 1))
     ap.add_argument("--out", default="docs/results/tournament.json")
     a = ap.parse_args()
-    from .evaluate import load_sets, move_metrics
+    from .evaluate import EvalSet, load_sets, move_metrics
 
     tmp = tempfile.mkdtemp()
     models = export_all(a.models, tmp)
     sets = load_sets([a.eval_set])
-    es = sets[0]
+    es = EvalSet("pooled", np.concatenate([s.boards for s in sets]), np.concatenate([s.scores for s in sets]))
     rng = np.random.default_rng(0)
     if len(es) > a.positions:
         es = es.subset(rng.choice(len(es), a.positions, replace=False))

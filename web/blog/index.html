@@ -149,7 +149,14 @@
 <p id="results-intro">Results will appear here.</p>
 <figure><img src="img/curves.png" alt="learning curves" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Weak accuracy against the solver during training, for the network alone (left) and with a 64-simulation search (right).</figcaption></figure>
 <div id="results-table"></div>
-<figure><img src="img/time.png" alt="accuracy versus thinking time" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Accuracy as a function of thinking time per move on one CPU core: what matters in the browser.</figcaption></figure>
+<figure><img src="img/time.png" alt="accuracy versus thinking time" loading="lazy" onerror="this.parentElement.style.display='none'"><figcaption>Accuracy as a function of thinking time per move on one CPU core: what matters in the browser. Measured on 277 self-play positions where the choice matters, so one mistake ≈ 0.4 points.</figcaption></figure>
+<h3>What we learned on a single GPU</h3>
+<ul>
+<li><strong>Speed matters more than elegance.</strong> On the RTX 4060 the ResNet evaluates about four times more positions per second than a Transformer of the same size, so in 70 minutes it played 3.0 million games against 0.6 million, and it was ahead at every point of the learning curve.</li>
+<li><strong>But it is not only speed.</strong> Trained on exactly the same data for the same number of steps, the Transformer fits the training distribution almost as well (held-out losses within 2%) but generalizes worse to unusual positions: 89% versus 93% value-preserving moves on self-play positions, and 67% versus 77% on positions from random games. The <strong>hybrid</strong> (residual blocks plus attention) matched the ResNet with 20% fewer operations — a candidate for the larger cluster runs.</li>
+<li><strong>In the browser setting</strong> (one CPU core), ResNet-S kept the game-theoretic result in 99.6–100% of the self-play test positions with 0.1–1 s of thinking, and beat the Transformer 61–14 (23 draws) at 0.1 s per move from all 49 two-move openings. It is the network you play against on the game page.</li>
+</ul>
+<p class="note">These are short runs on one consumer GPU. The larger study — three seeds per architecture, bigger networks, ablations of every trick and several days of GPU time — is designed to run on a cluster and will update this section.</p>
 
 <h2>8. Play it, and Kaggle</h2>
 <p>The <a href="../">game page</a> runs everything locally: the Rust search compiled to WebAssembly and the network executed by ONNX Runtime Web (on your GPU through WebGPU when available). You can show the AI's evaluation, change its thinking time, play first or second, and switch on "perfect evaluation" to see what the solver says about each column. The same network, translated into plain Python and numpy, is also packaged as an agent for Kaggle's ConnectX competition, together with a separate "perfect" agent based on the solver.</p>
