@@ -1,0 +1,23 @@
+# build / env
+target/
+.venv/
+__pycache__/
+*.pyc
+*.so
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+# runs, raw downloads, big artifacts
+runs/
+data/raw/
+data/cache/
+*.npy
+!data/eval/*.npy
+*.pt
+*.ckpt
+tb/
+# editor
+.vscode/
+.idea/
+data/eval/*.log

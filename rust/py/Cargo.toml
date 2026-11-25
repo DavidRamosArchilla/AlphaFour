@@ -1,0 +1,17 @@
+[package]
+name = "alphafour-py"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "_engine"
+crate-type = ["cdylib"]
+
+[dependencies]
+alphafour-core = { path = "../core" }
+pyo3 = "0.30"
+numpy = "0.30"
+bytemuck.workspace = true
+rayon.workspace = true

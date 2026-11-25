@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = ["core", "py", "cli"]
+default-members = ["core", "cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+
+[workspace.dependencies]
+rayon = "1.10"
+bytemuck = { version = "1.16", features = ["derive", "min_const_generics"] }
+rustc-hash = "2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+debug = "line-tables-only"
+
+[profile.test]
+opt-level = 2
+
+[profile.dev]
+opt-level = 1

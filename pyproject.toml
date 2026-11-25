@@ -1,0 +1,25 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
+
+[project]
+name = "alphafour"
+version = "0.1.0"
+description = "AlphaZero-style Connect 4 with a Rust engine, ResNet vs Transformer study"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+# torch is expected from the environment (CUDA build matched to the machine)
+dependencies = ["numpy>=1.26", "pyyaml", "tqdm", "tensorboard"]
+
+[project.optional-dependencies]
+deploy = ["onnx", "onnxruntime", "kaggle-environments"]
+dev = ["pytest"]
+
+[tool.maturin]
+python-source = "python"
+manifest-path = "rust/py/Cargo.toml"
+module-name = "alphafour._engine"
+profile = "release"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
