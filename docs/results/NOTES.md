@@ -1,0 +1,64 @@
+# Cluster notes
+
+## The cluster we actually got (2026-11-26)
+Not the two clusters the runbook assumed: there is **one node** (n001: 4× H200 NVL 141 GB,
+2× Xeon 6972P = 192 cores, 750 GB RAM; SLURM partition `gpu`, no walltime limit, FIFO priority),
+shared with other groups. Three GPUs were busy, so **everything runs on one H200**. The CPUs are
+nearly idle, and we may use many of them.
+
+Consequences:
+- The matrix (18 E1 runs × 48 h, 8 E2 runs × 24 h, 2-GPU teacher) does not fit on one GPU.
+  The engine saturates at about 1M requests/s per process (8 threads; more threads are slower),
+  so one S-tier run cannot fill an H200. Instead, **several runs share the GPU** through CUDA MPS
+  (`scripts/slurm/pack.sbatch`, measurements in `bench_h200.md`).
+- E1 runs seed 0 only for now (S tier, then M tier). Each tier's three families run
+  **concurrently on the same GPU**, so all three see identical conditions. The E3 teacher runs
+  alongside throughout. Absolute throughput is therefore lower than with "one GPU per run";
+  compare runs **within a phase**, and look at accuracy vs games as well as vs hours.
+- E2 runs as one phase with its own baselines (`e2_base_resnet_s`, `e2_base_transformer_s`)
+  in the same GPU-sharing conditions, instead of comparing against `e1_resnet_s_s0`.
+
+## Configs
+`configs/runs/cluster_rl.yaml` and `cluster_teacher.yaml` were **reconstructed here**. The
+originals never reached git: the `.gitignore` line `runs/` also matched `configs/runs/` (now
+`/runs/`). The search/training recipe is the code default used locally (600/100 visits,
+p_full 0.25, batch 1024, reuse 4). Cluster changes: 2 × 2048 concurrent games, 48 h budget,
+evals every 30 min with 64 and 256 visits on all four eval files (pons, random, selfplay,
+critical). The aggregate `raw/weak_acc` therefore averages 16 sets (local runs: pons + random
+only); per-set values are in `metrics.jsonl`. Teacher: resnet_l, batch 2048, lr 1.5e-3, replay
+window up to 8M, 6 days of trainer time.
+
+## Queue (configs/slots/slot0.spec, job chain starting 4584, 2026-11-26 23:28)
+| phase | runs | budget | starts |
+|---|---|---|---|
+| E3 | `e3_teacher_resnet_l` (trainer + evaluator + 1 self-play worker) | 6 days trainer time | now |
+| 1 | `e1_{resnet,transformer,hybrid}_s_s0` | 48 h | now |
+| 2 | `e1_{resnet,transformer,hybrid}_m_s0` | 48 h | after phase 1 |
+| 3 | E2: base/pure/nopcr/zonly/qonly/nodedup/noprefix (resnet_s), base/smolgen/absonly (transformer_s) | 24 h | after phase 2 |
+Then (not queued yet): probes `probe_e1_s/m` (need phase 1/2 data), distillation (needs the
+teacher), more E1 seeds if GPUs free up.
+
+## Done so far
+- Environment: conda env `alphafour` (torch 2.11 + cu128), rustup Rust 1.100; all Rust and
+  Python tests pass on the node. Benchmarks: `bench_h200.md`.
+- `cpu_book8` (job 4575, 48 cores, 32 min): `data/books/book8.af4b`, 129,498 positions (all
+  canonical positions up to 8 plies), 1.1 MB. Empty-board move scores `[-2,-1,0,1,0,-1,-2]` (the
+  known exact values). 40 random positions at plies 6–8 agree with a from-scratch solve.
+  Shipped as `web/book/book.af4b` (web perfect mode) and embedded in `dist/kaggle_perfect.py`
+  (`BOOK_B64`; the file was 1.6 MB without a book, 2.0 MB with it).
+- Smoke test (packed slot, MPS, 16 min, signalled halfway): resume works. The ResNet-S run
+  reached raw 0.79 / mcts64 0.975 / mcts256 0.985 weak accuracy (runbook expectation ≈0.8 / ≈0.97).
+
+## Unusual things / fixes made here
+- `scripts/slurm/env.sh`: always sources conda.sh (batch shells inherit CONDA_EXE but not the
+  `conda` function); no `set -u` around `conda activate` (other envs' hooks break); keeps
+  `~/.local` site-packages out; resubmitted jobs inherit the partition.
+- `scripts/submit_matrix.py`: `gres: null` now drops the default GPU (`cpu_book8` asked for a GPU).
+- In one smoke-test process, SIGUSR1 never reached the Python handler: some library had replaced
+  it, and the run ignored both the forwarded and a direct signal. run_local/roles now also stop on
+  a `STOP` file in the run dir (polled every 5 s), which pack.sbatch writes on the walltime signal.
+  The evaluator's sleep (`--poll`, new flag) no longer outlasts SLURM's 15-minute warning.
+- At H200 speed one S-tier run writes about 1.2 GB of shards per hour, and /home is a shared,
+  95%-full filesystem. pack.sbatch prunes each run to its newest 30M samples every 20 min
+  (`scripts/prune_shards.py`). The probe and distillation only read the most recent shards.
+- roles-mode eval records now carry `elapsed`/`samples`, so the teacher gets curves vs hours.

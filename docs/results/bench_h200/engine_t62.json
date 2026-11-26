@@ -1,0 +1,8 @@
+{
+ "engine": {
+  "threads": 62,
+  "games": 4096,
+  "requests_per_s": 523509.2271570874,
+  "sims_per_s": 1507723.4102754886
+ }
+}

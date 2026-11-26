@@ -4,7 +4,7 @@ on a shared filesystem (no RPC). Every role is resumable and exits cleanly on SI
 
   python -m alphafour.roles trainer   --config C --run-dir R [--minutes M]
   python -m alphafour.roles selfplay  --config C --run-dir R [--worker-id ID] [--minutes M]
-  python -m alphafour.roles evaluator --config C --run-dir R [--every 1]
+  python -m alphafour.roles evaluator --config C --run-dir R [--every 1] [--poll 60]
 
 The trainer publishes models/model_<v>.pt + models/LATEST; self-play workers hot-reload them and
 write sample shards to selfplay/<worker>/; the trainer ingests new shards and keeps the ratio
@@ -44,6 +44,27 @@ def _install_signals():
 
     for s in (signal.SIGUSR1, signal.SIGTERM, signal.SIGINT):
         signal.signal(s, handler)
+
+
+_LAST_STOP_CHECK = {"t": 0.0}
+
+
+def _stop(rd: RunDir) -> bool:
+    """True once a signal arrived or the run dir holds a STOP file (checked at most every 5 s)."""
+    now = time.time()
+    if not _STOP["flag"] and now - _LAST_STOP_CHECK["t"] >= 5.0:
+        _LAST_STOP_CHECK["t"] = now
+        if rd.stop_requested():
+            _STOP["flag"] = True
+            print("[signal] STOP file: finishing and checkpointing", flush=True)
+    return _STOP["flag"]
+
+
+def _sleep(rd: RunDir, seconds: float):
+    """time.sleep that returns early on a stop request (a signal alone does not cut a sleep short)."""
+    end = time.time() + seconds
+    while not _stop(rd) and time.time() < end:
+        time.sleep(min(5.0, max(0.0, end - time.time())))
 
 
 def available_threads() -> int:
@@ -92,7 +113,7 @@ def trainer_role(cfg, run_dir: str, minutes: float | None = None) -> int:
     def checkpoint():
         atomic_torch_save({"trainer": trainer.state_dict(), "version": version, "elapsed": time.time() - t_start}, rd.ckpt_path)
 
-    while not _STOP["flag"]:
+    while not _stop(rd):
         now = time.time()
         if now - t_start >= budget:
             break
@@ -118,7 +139,7 @@ def trainer_role(cfg, run_dir: str, minutes: float | None = None) -> int:
             acc_n += 1
             if trainer.step % int(tr.publish_every) == 0:
                 version += 1
-                rd.publish_model(version, trainer.ema_state(), {**meta, "step": trainer.step, "samples": replay.total})
+                rd.publish_model(version, trainer.ema_state(), {**meta, "step": trainer.step, "samples": replay.total, "elapsed": time.time() - t_start})
         if now - last_log > float(cfg.run.log_seconds) and acc_n:
             rec = {"kind": "trainer", "step": trainer.step, "version": version, "replay_total": replay.total, "window": replay.window(), **{f"loss/{k}": float(v) / acc_n for k, v in acc.items()}}
             rd.log_metrics(rec)
@@ -131,7 +152,7 @@ def trainer_role(cfg, run_dir: str, minutes: float | None = None) -> int:
             checkpoint()
             last_ckpt = now
     version += 1
-    rd.publish_model(version, trainer.ema_state(), {**meta, "step": trainer.step, "samples": replay.total})
+    rd.publish_model(version, trainer.ema_state(), {**meta, "step": trainer.step, "samples": replay.total, "elapsed": time.time() - t_start})
     checkpoint()
     done = time.time() - t_start >= budget
     print(f"[trainer] exit ({'budget reached' if done else 'signal'}) step {trainer.step}", flush=True)
@@ -155,9 +176,9 @@ def selfplay_role(cfg, run_dir: str, worker_id: str | None = None, minutes: floa
     _install_signals()
     rd = RunDir(run_dir)
     sp = cfg.selfplay
-    while rd.latest_version() is None and not _STOP["flag"]:
+    while rd.latest_version() is None and not _stop(rd):
         print("[selfplay] waiting for the trainer to publish a model", flush=True)
-        time.sleep(10)
+        _sleep(rd, 10)
     version = rd.latest_version()
     model = build_model(cfg.model)
     model.load_state_dict(_load_published(rd, version))
@@ -180,7 +201,8 @@ def selfplay_role(cfg, run_dir: str, worker_id: str | None = None, minutes: floa
     budget = 60.0 * minutes if minutes else float("inf")
     it = 0
     print(f"[selfplay] {worker_id} v{version} threads {threads} games {gpg * G}", flush=True)
-    while not _STOP["flag"] and time.time() - t0 < budget and not (rd.root / "DONE").exists():
+    done_seen = (rd.root / "DONE").exists()
+    while not _stop(rd) and time.time() - t0 < budget and not done_seen:
         for g in range(G):
             if ev[g] is not None:
                 ev[g].synchronize()
@@ -194,6 +216,7 @@ def selfplay_role(cfg, run_dir: str, worker_id: str | None = None, minutes: floa
             writer.add(s_raw, g_raw, version)
         now = time.time()
         if now - last_poll > 30:
+            done_seen = (rd.root / "DONE").exists()  # polled, not stat'ed every step (shared filesystem)
             lv = rd.latest_version()
             if lv is not None and lv > version:
                 try:
@@ -232,7 +255,7 @@ def evaluator_role(cfg, run_dir: str, every: int = 1, poll: float = 60.0) -> int
     sets = load_sets(cfg.run.eval_sets)
     done_versions = {int(p.stem.split("_")[1]) for p in (rd.root / "eval").glob("eval_*.json")}
     runner = None
-    while not _STOP["flag"]:
+    while not _stop(rd):
         lv = rd.latest_version()
         if lv is not None and lv not in done_versions and (lv % every == 0 or (rd.root / "DONE").exists()):
             ck = torch.load(rd.model_path(lv), map_location="cpu", weights_only=False)
@@ -244,14 +267,15 @@ def evaluator_role(cfg, run_dir: str, every: int = 1, poll: float = 60.0) -> int
                 runner.load_state_dict(ck["state_dict"])
             res = evaluate_model(runner, sets, cfg.run, threads=max(1, min(8, available_threads() - 1)))
             flat = flat_eval(res)
-            rec = {"kind": "eval", "version": lv, "step": ck["meta"].get("step"), **flat}
+            meta = ck["meta"]
+            rec = {"kind": "eval", "version": lv, "step": meta.get("step"), "elapsed": meta.get("elapsed", 0.0), "samples": meta.get("samples", 0), **flat}
             rd.log_metrics(rec)
             (rd.root / "eval" / f"eval_{lv:06d}.json").write_text(json.dumps({"rec": rec, "detail": res}, indent=1, default=float))
             print(f"[evaluator] v{lv} " + " ".join(f"{k}={v:.4f}" for k, v in flat.items() if k.count('/') == 1 and 'weak' in k), flush=True)
             done_versions.add(lv)
         if (rd.root / "DONE").exists() and lv in done_versions:
             return 0
-        time.sleep(poll)
+        _sleep(rd, poll)
     return EXIT_RESUBMIT
 
 
@@ -263,6 +287,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=None)
     ap.add_argument("--worker-id", default=None)
     ap.add_argument("--every", type=int, default=1)
+    ap.add_argument("--poll", type=float, default=60.0, help="evaluator: seconds between checks for a new model")
     ap.add_argument("overrides", nargs="*")
     a = ap.parse_intermixed_args()  # allow key=value overrides after --options
     cfg = load_config(a.config, parse_overrides(a.overrides))
@@ -273,7 +298,7 @@ def main():
     elif a.role == "selfplay":
         code = selfplay_role(cfg, run_dir, a.worker_id, a.minutes)
     else:
-        code = evaluator_role(cfg, run_dir, a.every)
+        code = evaluator_role(cfg, run_dir, a.every, a.poll)
     raise SystemExit(code)
 
 

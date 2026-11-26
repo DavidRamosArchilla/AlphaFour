@@ -1,0 +1,24 @@
+# Base config of the cluster RL runs (E1 architecture head-to-head, E2 ablations, fine-tuning).
+# Reconstructed on the cluster on 2026-11-26: the original file never reached git (the `runs/`
+# line of .gitignore also matched configs/runs/). Same search/training recipe as the local runs
+# (configs/runs/local_*.yaml, i.e. the code defaults: 600/100 visits with p_full 0.25 — the E2
+# no-PCR ablation uses the same mean of 225 visits), scaled to a 48 h budget on a big GPU.
+# The sbatch scripts set selfplay.threads from --cpus-per-task; the matrix sets model/seed/name.
+name: cluster_rl
+model: resnet_s
+selfplay:
+  games_per_group: 2048     # 2 x 2048 concurrent games: larger inference batches than the local 2 x 1024
+  n_groups: 2
+  cache_log2: 23
+train:
+  batch_size: 1024
+  lr: 1.0e-3
+  reuse: 4.0
+  total_steps: 0            # open-ended (wall-clock budget)
+run:
+  minutes: 2880             # 48 h (E2 overrides to 1440)
+  checkpoint_minutes: 15
+  eval_minutes: 30
+  eval_sets: [data/eval/pons.npz, data/eval/random.npz, data/eval/selfplay.npz, data/eval/critical.npz]
+  eval_visits: [64, 256]
+  eval_search_positions: 1000

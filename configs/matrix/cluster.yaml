@@ -55,7 +55,7 @@ experiments:
   # CPU jobs: exact labels and opening books (no GPU).
   - name: cpu_book8
     script: scripts/slurm/cpu.sbatch
-    sbatch: {cpus-per-task: 64, time: "72:00:00", mem: 64G}
+    sbatch: {cpus-per-task: 64, time: "72:00:00", mem: 64G, gres: null}
     command: [rust/target/release/af, book, --depth, "8", --out, data/books/book8.af4b, --tt-log2, "30"]
 
   # P — controlled probe on E1 self-play data (submit after E1 finished): same data/steps for all families.

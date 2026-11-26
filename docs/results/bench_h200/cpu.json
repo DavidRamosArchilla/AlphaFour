@@ -1,0 +1,32 @@
+{
+ "cpu": [
+  {
+   "model": "resnet_xs",
+   "onnx_ms_per_eval_b1": 0.0931836294282523,
+   "numpy_ms_per_eval_b1": 0.5573625848897157,
+   "onnx_ms_per_eval_b16": 0.07371594777928209,
+   "numpy_ms_per_eval_b16": 0.36055614006965925
+  },
+  {
+   "model": "resnet_s",
+   "onnx_ms_per_eval_b1": 0.21055497951489496,
+   "numpy_ms_per_eval_b1": 1.2123096350467566,
+   "onnx_ms_per_eval_b16": 0.17334638457549245,
+   "numpy_ms_per_eval_b16": 0.7844648323953152
+  },
+  {
+   "model": "transformer_s",
+   "onnx_ms_per_eval_b1": 0.552812157710525,
+   "numpy_ms_per_eval_b1": 2.36813471867488,
+   "onnx_ms_per_eval_b16": 0.40422379970550537,
+   "numpy_ms_per_eval_b16": 2.0621545979234037
+  },
+  {
+   "model": "hybrid_s",
+   "onnx_ms_per_eval_b1": 0.2884889911061222,
+   "numpy_ms_per_eval_b1": 1.5404938366708616,
+   "onnx_ms_per_eval_b16": 0.2106935638771314,
+   "numpy_ms_per_eval_b16": 1.0881847661474477
+  }
+ ]
+}

@@ -8,7 +8,7 @@ __pycache__/
 .pytest_cache/
 build/
 # runs, raw downloads, big artifacts
-runs/
+/runs/
 data/raw/
 data/cache/
 *.npy

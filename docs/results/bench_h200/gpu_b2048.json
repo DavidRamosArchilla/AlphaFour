@@ -1,0 +1,67 @@
+{
+ "gpu": [
+  {
+   "model": "resnet_xs",
+   "params": 192742,
+   "mflops": 14.171072,
+   "batch": 2048,
+   "evals_per_s": 4501339.084492529
+  },
+  {
+   "model": "resnet_s",
+   "params": 488774,
+   "mflops": 37.4944,
+   "batch": 2048,
+   "evals_per_s": 2938190.795153438
+  },
+  {
+   "model": "transformer_s",
+   "params": 493390,
+   "mflops": 41.35424,
+   "batch": 2048,
+   "evals_per_s": 703504.8343573721
+  },
+  {
+   "model": "hybrid_s",
+   "params": 392190,
+   "mflops": 31.48352,
+   "batch": 2048,
+   "evals_per_s": 1584520.8568644044
+  },
+  {
+   "model": "resnet_m",
+   "params": 3108998,
+   "mflops": 248.527232,
+   "batch": 2048,
+   "evals_per_s": 1116215.1405499578
+  },
+  {
+   "model": "transformer_m",
+   "params": 3062006,
+   "mflops": 261.534848,
+   "batch": 2048,
+   "evals_per_s": 238515.08076531993
+  },
+  {
+   "model": "hybrid_m",
+   "params": 2953062,
+   "mflops": 246.438272,
+   "batch": 2048,
+   "evals_per_s": 455241.30809338257
+  },
+  {
+   "model": "resnet_l",
+   "params": 10418182,
+   "mflops": 837.719168,
+   "batch": 2048,
+   "evals_per_s": 413952.57183977216
+  },
+  {
+   "model": "transformer_l",
+   "params": 10021966,
+   "mflops": 853.283456,
+   "batch": 2048,
+   "evals_per_s": 136416.7337757938
+  }
+ ]
+}

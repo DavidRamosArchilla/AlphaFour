@@ -96,6 +96,11 @@ class RunDir:
         return self.root / "models" / f"model_{version:06d}.pt"
 
     # checkpoints ----------------------------------------------------------
+    def stop_requested(self) -> bool:
+        """A STOP file in the run dir asks every process of the run to checkpoint and exit with code 3
+        (scripts/slurm/pack.sbatch writes it on the walltime signal, next to forwarding SIGUSR1)."""
+        return (self.root / "STOP").exists()
+
     @property
     def ckpt_path(self) -> Path:
         return self.root / "ckpt" / "trainer.pt"

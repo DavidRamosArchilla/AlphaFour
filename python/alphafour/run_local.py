@@ -140,6 +140,7 @@ def run(cfg, run_dir: str, minutes: float | None = None):
     budget = 60.0 * (minutes if minutes is not None else float(rc.minutes))
     t_start = time.time() - elapsed0
     last_log = last_ckpt = last_eval = time.time()
+    last_stop_check = 0.0
     it = 0
     acc: dict = {}
     acc_n = 0
@@ -151,6 +152,11 @@ def run(cfg, run_dir: str, minutes: float | None = None):
     while True:
         now = time.time()
         elapsed = now - t_start
+        if now - last_stop_check >= 5.0:  # a STOP file works even if a library replaced our signal handler
+            last_stop_check = now
+            if not _STOP["flag"] and rd.stop_requested():
+                _STOP["flag"] = True
+                print("[signal] STOP file: checkpointing and exiting", flush=True)
         if elapsed >= budget or _STOP["flag"]:
             break
         for g in range(G):

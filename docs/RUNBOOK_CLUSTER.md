@@ -9,6 +9,16 @@ Clusters available to the user:
 Both have conda/pip with internet. Jobs are resumable: every script checkpoints on SLURM's
 pre-walltime signal and resubmits itself (exit code 3) until the run's `run.minutes` budget is used.
 
+> **Reality check (2026-11-26):** only cluster A exists, and usually only **one** of its GPUs is
+> free (node n001, partition `gpu`: always pass `-p gpu`). The experiments therefore run as a
+> queue on a packed "GPU slot" instead of one job per run: `AF_MPS=1 sbatch -p gpu --cpus-per-task=96
+> --mem=192G --time=4-00:00:00 scripts/slurm/pack.sbatch configs/slots/slot0.spec`. The spec is
+> re-read every 30 s: append lines to queue more work (`after=<run_dir>` waits for DONE). The job
+> resubmits itself at walltime. See `docs/results/NOTES.md` (what runs and why) and
+> `docs/results/bench_h200.md` (why packing + MPS). Pick `--time` so that a job ends before the
+> expected start of other users' whole-node jobs (`squeue`, `scontrol show job`); otherwise backfill
+> will not start it.
+
 ## 0. Clone and inspect
 ```bash
 git clone <repo-url> AlphaFour && cd AlphaFour

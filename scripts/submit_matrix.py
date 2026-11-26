@@ -59,6 +59,8 @@ def main():
                 continue
             cmd = ["sbatch", f"--job-name={name}"]
             for k, v in sb.items():
+                if v is None or v == "":  # e.g. `gres: null` drops the default GPU for CPU jobs
+                    continue
                 cmd.append(f"--{k}={v}")
             if a.partition:
                 cmd.append(f"--partition={a.partition}")
