@@ -1,0 +1,192 @@
+{
+ "web/models/alphafour.onnx": {
+  "onnx_bytes": 1965792,
+  "latency_ms_b1": 0.30589936804445095,
+  "latency_ms_b8": 0.1868177961719468,
+  "raw": {
+   "weak": {
+    "core": 0.8334281841672372,
+    "selfplay": 0.927565965875119,
+    "critical": 0.7334671524321049
+   },
+   "strict": {
+    "core": 0.7116425209157401,
+    "selfplay": 0.8498039474444596,
+    "critical": 0.7334671524321049
+   },
+   "per_set": {
+    "pons/L1_R1": 0.9378757515030061,
+    "pons/L1_R2": 0.8665338645418327,
+    "pons/L2_R1": 0.8197802197802198,
+    "pons/L2_R2": 0.7280550774526678,
+    "pons/L3_R1": 0.8531187122736419,
+    "random/all": 0.7952054794520548,
+    "selfplay/local_resnet_s": 0.9328097731239092,
+    "selfplay/local_transformer_s": 0.9223221586263287,
+    "critical/pons_L1_R1": 0.7474747474747475,
+    "critical/pons_L1_R2": 0.6604938271604939,
+    "critical/pons_L2_R1": 0.6710526315789473,
+    "critical/pons_L2_R2": 0.6266666666666667,
+    "critical/pons_L3_R1": 0.8266033254156769,
+    "critical/random_all": 0.635846372688478,
+    "critical/selfplay_local_resnet_s": 0.8444976076555024,
+    "critical/selfplay_local_transformer_s": 0.8551020408163266
+   }
+  },
+  "mcts64": {
+   "weak": {
+    "core": 0.9866760218655357,
+    "selfplay": 0.9883727816908856,
+    "critical": 0.9819450293635757
+   },
+   "strict": {
+    "core": 0.9193573761930258,
+    "selfplay": 0.9002061494516155,
+    "critical": 0.9819450293635757
+   },
+   "per_set": {
+    "pons/L1_R1": 0.9979959919839679,
+    "pons/L1_R2": 0.9880478087649402,
+    "pons/L2_R1": 0.9956043956043956,
+    "pons/L2_R2": 0.9586919104991394,
+    "pons/L3_R1": 1.0,
+    "random/all": 0.9797160243407708,
+    "selfplay/local_resnet_s": 0.9825708061002179,
+    "selfplay/local_transformer_s": 0.9941747572815534,
+    "critical/pons_L1_R1": 1.0,
+    "critical/pons_L1_R2": 0.9691358024691358,
+    "critical/pons_L2_R1": 0.9912280701754386,
+    "critical/pons_L2_R2": 0.96,
+    "critical/pons_L3_R1": 1.0,
+    "critical/random_all": 0.9672830725462305,
+    "critical/selfplay_local_resnet_s": 0.9760765550239234,
+    "critical/selfplay_local_transformer_s": 0.9918367346938776
+   }
+  },
+  "mcts256": {
+   "weak": {
+    "core": 0.9929553436261712,
+    "selfplay": 0.9967320261437909,
+    "critical": 0.9909887710188462
+   },
+   "strict": {
+    "core": 0.9287066022287811,
+    "selfplay": 0.9094822010832952,
+    "critical": 0.9909887710188462
+   },
+   "per_set": {
+    "pons/L1_R1": 0.9979959919839679,
+    "pons/L1_R2": 0.9900398406374502,
+    "pons/L2_R1": 1.0,
+    "pons/L2_R2": 0.9879518072289156,
+    "pons/L3_R1": 1.0,
+    "random/all": 0.9817444219066938,
+    "selfplay/local_resnet_s": 0.9934640522875817,
+    "selfplay/local_transformer_s": 1.0,
+    "critical/pons_L1_R1": 1.0,
+    "critical/pons_L1_R2": 0.9814814814814815,
+    "critical/pons_L2_R1": 1.0,
+    "critical/pons_L2_R2": 0.9893333333333333,
+    "critical/pons_L3_R1": 1.0,
+    "critical/random_all": 0.968705547652916,
+    "critical/selfplay_local_resnet_s": 0.9904306220095693,
+    "critical/selfplay_local_transformer_s": 0.9979591836734694
+   }
+  }
+ },
+ "runs/e1_resnet_s_s0/models/model_005545.pt": {
+  "onnx_bytes": 1965793,
+  "latency_ms_b1": 0.27880242552918777,
+  "latency_ms_b8": 0.18524095674769747,
+  "raw": {
+   "weak": {
+    "core": 0.8482185133873578,
+    "selfplay": 0.9320905734903586,
+    "critical": 0.743747937972975
+   },
+   "strict": {
+    "core": 0.7233102792406959,
+    "selfplay": 0.8655982319906363,
+    "critical": 0.743747937972975
+   },
+   "per_set": {
+    "pons/L1_R1": 0.9398797595190381,
+    "pons/L1_R2": 0.9123505976095617,
+    "pons/L2_R1": 0.8043956043956044,
+    "pons/L2_R2": 0.7555938037865749,
+    "pons/L3_R1": 0.8531187122736419,
+    "random/all": 0.8239726027397261,
+    "selfplay/local_resnet_s": 0.9336823734729494,
+    "selfplay/local_transformer_s": 0.9304987735077678,
+    "critical/pons_L1_R1": 0.7070707070707071,
+    "critical/pons_L1_R2": 0.7777777777777778,
+    "critical/pons_L2_R1": 0.6228070175438597,
+    "critical/pons_L2_R2": 0.6533333333333333,
+    "critical/pons_L3_R1": 0.828978622327791,
+    "critical/random_all": 0.6699857752489331,
+    "critical/selfplay_local_resnet_s": 0.8349282296650717,
+    "critical/selfplay_local_transformer_s": 0.8551020408163266
+   }
+  },
+  "mcts64": {
+   "weak": {
+    "core": 0.9929083177124517,
+    "selfplay": 0.9947902785709754,
+    "critical": 0.9891039306891437
+   },
+   "strict": {
+    "core": 0.9291331189077768,
+    "selfplay": 0.9112203239106416,
+    "critical": 0.9891039306891437
+   },
+   "per_set": {
+    "pons/L1_R1": 1.0,
+    "pons/L1_R2": 0.9940239043824701,
+    "pons/L2_R1": 1.0,
+    "pons/L2_R2": 0.9776247848537005,
+    "pons/L3_R1": 1.0,
+    "random/all": 0.9858012170385395,
+    "selfplay/local_resnet_s": 0.9934640522875817,
+    "selfplay/local_transformer_s": 0.996116504854369,
+    "critical/pons_L1_R1": 1.0,
+    "critical/pons_L1_R2": 0.9938271604938271,
+    "critical/pons_L2_R1": 1.0,
+    "critical/pons_L2_R2": 0.9733333333333334,
+    "critical/pons_L3_R1": 1.0,
+    "critical/random_all": 0.972972972972973,
+    "critical/selfplay_local_resnet_s": 0.9808612440191388,
+    "critical/selfplay_local_transformer_s": 0.9918367346938776
+   }
+  },
+  "mcts256": {
+   "weak": {
+    "core": 0.9948752711865074,
+    "selfplay": 0.9947902785709754,
+    "critical": 0.9931964243969256
+   },
+   "strict": {
+    "core": 0.9332336879241027,
+    "selfplay": 0.9141091109973323,
+    "critical": 0.9931964243969256
+   },
+   "per_set": {
+    "pons/L1_R1": 0.9979959919839679,
+    "pons/L1_R2": 0.9920318725099602,
+    "pons/L2_R1": 1.0,
+    "pons/L2_R2": 0.9913941480206541,
+    "pons/L3_R1": 1.0,
+    "random/all": 0.9878296146044625,
+    "selfplay/local_resnet_s": 0.9934640522875817,
+    "selfplay/local_transformer_s": 0.996116504854369,
+    "critical/pons_L1_R1": 1.0,
+    "critical/pons_L1_R2": 0.9876543209876543,
+    "critical/pons_L2_R1": 1.0,
+    "critical/pons_L2_R2": 0.992,
+    "critical/pons_L3_R1": 1.0,
+    "critical/random_all": 0.984352773826458,
+    "critical/selfplay_local_resnet_s": 0.9856459330143541,
+    "critical/selfplay_local_transformer_s": 0.9959183673469387
+   }
+  }
+ }
+}
