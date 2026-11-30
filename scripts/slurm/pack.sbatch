@@ -8,15 +8,16 @@
 # Spec file, one process per line:   <run_dir> <threads> [after=<dir>[,<dir>...]] <command ...>
 #   `{threads}` in the command is replaced by <threads>; blank lines and `#` comments are ignored.
 #   A line starts once every `after=` run dir has DONE; lines whose run_dir has DONE or FAILED are
-#   skipped. The spec is re-read every 30 s: appended lines start without restarting the slot
-#   (edits to running lines apply at the next restart).
+#   skipped. The spec is re-read every 30 s: appended lines start without restarting the slot.
+#   To change a running line, edit it and `touch <run_dir>/STOP`: the run's processes checkpoint and
+#   exit, then the edited line starts (it never runs next to the old process).
 # Stop / walltime: on SIGUSR1 (sbatch --signal, or `scancel --signal=USR1 --batch <jobid>`) every
 #   running process gets a STOP file in its run dir (polled every 5 s by run_local/roles) plus a
 #   forwarded SIGUSR1 (in one smoke-test process some library had replaced the Python handler),
 #   checkpoints and exits 3. The job then resubmits itself with the same options if the spec still
 #   has unfinished lines (up to AF_MAX_CHAIN times).
 # A process exiting 3 or killed by a signal is restarted (it resumes); 0 is final for this job; any
-#   other code marks its run_dir FAILED (delete the file to retry).
+#   other code marks its run_dir FAILED (delete the file to retry) and stops the run's other processes.
 # Every 20 min the oldest self-play shards of the slot's runs are deleted, keeping the newest
 #   AF_KEEP_SAMPLES (default 30M ~ 2 GB) per run (scripts/prune_shards.py); 0 disables.
 #SBATCH --job-name=af-pack
@@ -53,8 +54,9 @@ deps_done() {  # $1 = comma-separated run dirs
 }
 
 scan() {  # count unfinished lines; unless stopping, start every startable one
-  local dir threads rest after cmd key tag
-  PENDING=0
+  local dir threads rest after cmd key tag i k
+  local -a L_DIR=() L_AFTER=() L_CMD=() L_KEY=()
+  local -A IN_SPEC=() BUSY=()
   while read -r dir threads rest; do
     [ -z "${dir:-}" ] && continue
     case "$dir" in \#*) continue ;; esac
@@ -62,17 +64,34 @@ scan() {  # count unfinished lines; unless stopping, start every startable one
     if [[ "$rest" == after=* ]]; then after=${rest%% *}; after=${after#after=}; rest=${rest#* }; fi
     cmd=${rest//\{threads\}/$threads}
     key=$(printf '%s|%s' "$dir" "$cmd" | md5sum | cut -c1-16)
+    L_DIR+=("$dir"); L_AFTER+=("$after"); L_CMD+=("$cmd"); L_KEY+=("$key"); IN_SPEC[$key]=1
+  done < "$SPEC"
+  # A run dir is busy while one of its processes runs a line that left the spec (edited: the new
+  # line waits until the old process exits, e.g. after `touch <run_dir>/STOP`) or is being stopped.
+  for k in "${!PID_OF[@]}"; do
+    if [ -z "${IN_SPEC[$k]:-}" ] || [ -e "${DIR_OF[$k]}/STOP" ]; then BUSY[${DIR_OF[$k]}]=1; fi
+  done
+  PENDING=0
+  for i in "${!L_KEY[@]}"; do
+    dir=${L_DIR[$i]}; after=${L_AFTER[$i]}; cmd=${L_CMD[$i]}; key=${L_KEY[$i]}
     if [ -e "$dir/DONE" ] || [ -e "$dir/FAILED" ] || [ -n "${FINISHED[$key]:-}" ]; then continue; fi
     PENDING=$((PENDING + 1))
     [ -n "${PID_OF[$key]:-}" ] && continue
     [ "$STOPPING" = 1 ] && continue
+    [ -n "${BUSY[$dir]:-}" ] && continue
     if [ -n "$after" ] && ! deps_done "$after"; then continue; fi
     mkdir -p "$dir"; rm -f "$dir/STOP"
     N=$((N + 1)); tag="$(basename "$dir")-$N"
     bash -c "exec $cmd" < /dev/null > "logs/${SLURM_JOB_ID}-${tag}.log" 2>&1 &
     PID_OF[$key]=$!; DIR_OF[$key]=$dir; CMD_OF[$key]=$cmd
     log "start $tag (pid $!): $cmd"
-  done < "$SPEC"
+  done
+}
+
+stop_dir() {  # ask every running process of one run dir to checkpoint and exit
+  local k
+  touch "$1/STOP"
+  for k in "${!PID_OF[@]}"; do [ "${DIR_OF[$k]}" = "$1" ] && kill -USR1 "${PID_OF[$k]}" 2>/dev/null; done
 }
 
 reap() {  # collect exited processes
@@ -86,7 +105,8 @@ reap() {  # collect exited processes
     case $c in
       0) FINISHED[$key]=1 ;;
       3|129|13[0-9]|1[4-9][0-9]|2[0-9][0-9]) ;;   # resubmit request / killed by a signal: restart (resume)
-      *) echo "exit $c in job $SLURM_JOB_ID: ${CMD_OF[$key]}" > "${DIR_OF[$key]}/FAILED"; log "FAILED: ${DIR_OF[$key]}" ;;
+      *) echo "exit $c in job $SLURM_JOB_ID: ${CMD_OF[$key]}" > "${DIR_OF[$key]}/FAILED"; log "FAILED: ${DIR_OF[$key]}"
+         stop_dir "${DIR_OF[$key]}" ;;   # e.g. self-play must not go on with a dead trainer's model
     esac
   done
 }

@@ -42,7 +42,10 @@ def load_data(dirs, max_samples: int, val_frac: float = 0.05, seed: int = 0):
         got = 0
         parts = []
         for p, *_ in shards:
-            s = as_samples(np.load(p))
+            try:
+                s = as_samples(np.load(p))
+            except FileNotFoundError:  # pruned meanwhile
+                continue
             parts.append(s)
             got += len(s)
             if got >= per_run:

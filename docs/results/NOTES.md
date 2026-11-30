@@ -62,3 +62,17 @@ teacher), more E1 seeds if GPUs free up.
   95%-full filesystem. pack.sbatch prunes each run to its newest 30M samples every 20 min
   (`scripts/prune_shards.py`). The probe and distillation only read the most recent shards.
 - roles-mode eval records now carry `elapsed`/`samples`, so the teacher gets curves vs hours.
+
+## 2026-11-30: slot0 stopped for maintenance (job 4584, 3 d 10 h)
+Done: E1 S tier (48 h), probe_e1_s; E1 M tier ran 33.5 h of 48 h. Results and conclusions: `e1.md`.
+Problems found and fixed:
+- The teacher's trainer died after 5.3 h (2026-11-27 04:49): the shard pruner deleted a file
+  between `list_shards()`'s glob and its stat. `list_shards` and the loaders now skip vanished files.
+- Its self-play worker then kept generating data with the dead trainer's model for 3 days. When a
+  process FAILs, pack.sbatch now stops the other processes of the same run.
+- Latent resume bug: the train/generate ratio and the replay window are driven by the cumulative
+  sample count (`replay.total`), which was not checkpointed but rebuilt from the shards on disk.
+  With pruning, a resumed 48 h run would have stopped training for days. It is now checkpointed
+  (old checkpoints: estimated from the samples the trainer has seen).
+- Editing a running line of a slot spec now waits for the old process (`touch <run_dir>/STOP`)
+  instead of starting a second copy next to it.

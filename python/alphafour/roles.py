@@ -95,10 +95,13 @@ def trainer_role(cfg, run_dir: str, minutes: float | None = None) -> int:
     replay = ReplayBuffer(tr.capacity, device, tr.value_lambda, tr.dedup, tr.dedup_new_weight, dict(tr.window), int(cfg.seed))
     version, elapsed0 = 0, 0.0
     ingested: set[str] = set()
+    restore_total = None
     if rd.ckpt_path.exists():
         ck = torch.load(rd.ckpt_path, map_location=device, weights_only=False)
         trainer.load_state_dict(ck["trainer"])
         version, elapsed0 = ck["version"], ck["elapsed"]
+        # cumulative sample count (drives the train/generate ratio and the window); see run_local
+        restore_total = int(ck.get("replay_total", trainer.samples_seen / tr.reuse + tr.min_samples))
         print(f"[trainer] resume step {trainer.step} version {version}", flush=True)
     if rd.latest_version() is None or rd.latest_version() < version or not rd.model_path(version).exists():
         rd.publish_model(version, trainer.ema_state(), {**meta, "step": trainer.step})
@@ -111,7 +114,7 @@ def trainer_role(cfg, run_dir: str, minutes: float | None = None) -> int:
     tb = SummaryWriter(str(rd.root / "tb" / "trainer"))
 
     def checkpoint():
-        atomic_torch_save({"trainer": trainer.state_dict(), "version": version, "elapsed": time.time() - t_start}, rd.ckpt_path)
+        atomic_torch_save({"trainer": trainer.state_dict(), "version": version, "elapsed": time.time() - t_start, "replay_total": replay.total}, rd.ckpt_path)
 
     while not _stop(rd):
         now = time.time()
@@ -125,6 +128,10 @@ def trainer_role(cfg, run_dir: str, minutes: float | None = None) -> int:
                     ingested.add(str(p))
                 except (OSError, ValueError) as e:  # half-visible file on some filesystems
                     print(f"[trainer] skip {p}: {e}", flush=True)
+            if restore_total is not None:  # after re-ingesting the surviving shards once
+                replay.total = max(replay.total, restore_total)
+                print(f"[trainer] replay total restored to {replay.total}", flush=True)
+                restore_total = None
             last_scan = now
         target = tr.reuse * max(0, replay.total - tr.min_samples)
         if trainer.samples_seen >= target or replay.size == 0:

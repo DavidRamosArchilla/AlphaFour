@@ -114,13 +114,20 @@ class RunDir:
         return d
 
     def list_shards(self) -> list[tuple[Path, int, int, int]]:
+        """Sample shards, oldest first. Shards may disappear at any time (scripts/prune_shards.py):
+        a file deleted between the glob and the stat is skipped; loaders must also expect it."""
         out = []
         for p in (self.root / "selfplay").glob("*/s_*.npy"):
             m = SHARD_RE.search(p.name)
-            if m:
-                out.append((p, int(m.group(1)), int(m.group(2)), int(m.group(3))))
-        out.sort(key=lambda t: (t[0].stat().st_mtime, t[0].name))
-        return out
+            if not m:
+                continue
+            try:
+                mtime = p.stat().st_mtime
+            except FileNotFoundError:
+                continue
+            out.append((mtime, p, int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        out.sort(key=lambda t: (t[0], t[1].name))
+        return [t[1:] for t in out]
 
     # metrics ----------------------------------------------------------------
     def log_metrics(self, rec: dict):

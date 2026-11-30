@@ -1,0 +1,143 @@
+{
+ "e1_hybrid_s": {
+  "model": "hybrid_s",
+  "seeds": 1,
+  "hours": 48.00004580616951,
+  "games": 43043860.0,
+  "games_per_s": 434.6617102185304,
+  "final raw/weak_acc": [
+   0.8087810923012201,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9891942534611372,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9946007346000454,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.752233827911023,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8547930720426128,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.8152426229348566,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9914566392471797,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9960614671937373,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7564335031053471,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8581739358411646,
+   0.0
+  ]
+ },
+ "e1_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 48.00000232160092,
+  "games": 51966963.0,
+  "games_per_s": 510.4446018659443,
+  "final raw/weak_acc": [
+   0.806107321463176,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9912227008525392,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9939363190206072,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7512860218435267,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8485923229664063,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9922815514116654,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7625906678587899,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8585173965557655,
+   0.0
+  ]
+ },
+ "e1_transformer_s": {
+  "model": "transformer_s",
+  "seeds": 1,
+  "hours": 48.000002430876094,
+  "games": 34428249.0,
+  "games_per_s": 333.3846823732544,
+  "final raw/weak_acc": [
+   0.7712594535183205,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9879921578389441,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.992275822954364,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7120986438091828,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8628997527503054,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.7881440834485272,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9907733629097344,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.995376173700421,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7257419817830765,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8643396946994453,
+   0.0
+  ]
+ }
+}

@@ -115,6 +115,10 @@ def export_all(model_files, tmp):
 
     out = []
     for f in model_files:
+        if f.endswith(".onnx"):  # an exported model as shipped (e.g. web/models/alphafour.onnx + model.json)
+            meta = Path(f).with_name("model.json")
+            out.append((f, f, json.loads(meta.read_text())["model"] if meta.exists() else None))
+            continue
         model, arch, ck = load_model_file(f)
         p = os.path.join(tmp, f"{Path(f).parent.parent.name}_{Path(f).stem}.onnx")
         export_onnx(model, p, check=False)

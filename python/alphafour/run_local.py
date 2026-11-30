@@ -87,8 +87,15 @@ def run(cfg, run_dir: str, minutes: float | None = None):
         version, elapsed0, games_total = ck["version"], ck["elapsed"], ck.get("games", 0)
         shards = rd.list_shards()
         for p, *_ in shards:
-            replay.add(as_samples(np.load(p)))
-        print(f"[resume] step {trainer.step} version {version} elapsed {elapsed0/60:.1f} min, replay {replay.size} slots from {len(shards)} shards", flush=True)
+            try:
+                replay.add(as_samples(np.load(p)))
+            except FileNotFoundError:  # pruned meanwhile
+                pass
+        # The trained/generated ratio and the replay window are driven by the cumulative sample count:
+        # restore it (old checkpoints: the count that balances the samples the trainer has seen), else a
+        # resumed long run whose old shards were pruned would stop training until the count caught up.
+        replay.total = max(replay.total, int(ck.get("replay_total", trainer.samples_seen / tr.reuse + tr.min_samples)))
+        print(f"[resume] step {trainer.step} version {version} elapsed {elapsed0/60:.1f} min, replay {replay.size} slots from {len(shards)} shards, total {replay.total}", flush=True)
     gpg, G = int(sp.games_per_group), int(sp.n_groups)
     runner = InferenceRunner(trainer.ema, device, max_batch=gpg, bucket=int(sp.infer_bucket), compile=bool(sp.infer_compile))
     threads = int(sp.threads) if int(sp.threads) > 0 else max(1, len(os.sched_getaffinity(0)) - 2)
@@ -109,7 +116,7 @@ def run(cfg, run_dir: str, minutes: float | None = None):
 
     def checkpoint(elapsed):
         writer.flush(version)
-        atomic_torch_save({"trainer": trainer.state_dict(), "version": version, "elapsed": elapsed, "games": games_total}, rd.ckpt_path)
+        atomic_torch_save({"trainer": trainer.state_dict(), "version": version, "elapsed": elapsed, "games": games_total, "replay_total": replay.total}, rd.ckpt_path)
         rd.publish_model(version, trainer.ema_state(), {**meta, "step": trainer.step, "games": games_total, "elapsed": elapsed})
 
     def do_eval(elapsed):
