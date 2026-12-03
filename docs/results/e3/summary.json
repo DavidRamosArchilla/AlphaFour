@@ -1,0 +1,49 @@
+{
+ "e3_teacher_resnet_l": {
+  "model": "resnet_l",
+  "seeds": 1,
+  "hours": 60.00027280906836,
+  "games": 0.0,
+  "games_per_s": NaN,
+  "final raw/weak_acc": [
+   0.7736626149297321,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9924812133050864,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9951525125984794,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7078271440206223,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8782204935014988,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.792658010168064,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9961881269122427,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.99843717274238,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7334152299179161,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.883503025221399,
+   0.0
+  ]
+ }
+}

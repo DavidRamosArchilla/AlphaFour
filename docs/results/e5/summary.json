@@ -1,0 +1,284 @@
+{
+ "e1_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 48.00000232160092,
+  "games": 51966963.0,
+  "games_per_s": 510.4446018659443,
+  "final raw/weak_acc": [
+   0.806107321463176,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9912227008525392,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9939363190206072,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7512860218435267,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8485923229664063,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9922815514116654,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7625906678587899,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8585173965557655,
+   0.0
+  ]
+ },
+ "e5_all_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 58.00000693884161,
+  "games": 62853425.0,
+  "games_per_s": 593.7415065298625,
+  "final raw/weak_acc": [
+   0.8104770265724908,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9896784431790142,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.993664352414942,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7573640727960255,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.852281833569139,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9922815514116654,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7625906678587899,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8585173965557655,
+   0.0
+  ]
+ },
+ "e5_anneal_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 58.00000164674388,
+  "games": 70254115.0,
+  "games_per_s": 1028.0144653566379,
+  "final raw/weak_acc": [
+   0.8112608188757273,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9899967157746135,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9943285640139934,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7580928021817595,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8595693113876303,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9923242448454704,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7645318160185701,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8595693113876303,
+   0.0
+  ]
+ },
+ "e5_const_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 58.00000207185745,
+  "games": 69083937.0,
+  "games_per_s": 878.6072500520904,
+  "final raw/weak_acc": [
+   0.8068412120642016,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9931919473063481,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9965271668258466,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7539784237267939,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8535387656395752,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.993761873521774,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7625906678587899,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8585173965557655,
+   0.0
+  ]
+ },
+ "e5_visits_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 58.00001500626405,
+  "games": 62204078.0,
+  "games_per_s": 488.69648185930265,
+  "final raw/weak_acc": [
+   0.8113148697286263,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9918765385778954,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9953985179274183,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7569312498846928,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8510624450815252,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9922815514116654,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7625906678587899,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8585173965557655,
+   0.0
+  ]
+ },
+ "e5_window_resnet_s": {
+  "model": "resnet_s",
+  "seeds": 1,
+  "hours": 58.00000062558386,
+  "games": 69467340.0,
+  "games_per_s": 915.9892045594564,
+  "final raw/weak_acc": [
+   0.8096909744582464,
+   0.0
+  ],
+  "final mcts64/weak_acc": [
+   0.9927286710103129,
+   0.0
+  ],
+  "final mcts256/weak_acc": [
+   0.9959018024008204,
+   0.0
+  ],
+  "final raw/strict_acc": [
+   0.7567218878976912,
+   0.0
+  ],
+  "final raw/value_acc": [
+   0.8502215340806049,
+   0.0
+  ],
+  "best raw/weak_acc": [
+   0.818872854504999,
+   0.0
+  ],
+  "best mcts64/weak_acc": [
+   0.9929711231918336,
+   0.0
+  ],
+  "best mcts256/weak_acc": [
+   0.9974671380784959,
+   0.0
+  ],
+  "best raw/strict_acc": [
+   0.7625906678587899,
+   0.0
+  ],
+  "best raw/value_acc": [
+   0.8585173965557655,
+   0.0
+  ]
+ }
+}

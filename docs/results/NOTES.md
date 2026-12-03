@@ -76,3 +76,9 @@ Problems found and fixed:
   (old checkpoints: estimated from the samples the trainer has seen).
 - Editing a running line of a slot spec now waits for the old process (`touch <run_dir>/STOP`)
   instead of starting a second copy next to it.
+
+## 2026-11-30 → 12-02: slots A (job 4817, 22 h) and B (job 4818, 2 d 8 h)
+E5 (plateau branches), probe_e1_m, E2 (12 h), the teacher (60 h trainer time) and distillation
+finished. The two RL fine-tunes of the distilled students died at start-up: `train.lr=5e-4` (no
+decimal point) is a string to YAML 1.1. parse_overrides now coerces numeric strings. Not rerun:
+the distilled students were worse than the RL-trained S models. Results: `phase2.md`.

@@ -126,5 +126,11 @@ def parse_overrides(items: list[str]) -> dict:
         parts = k.split(".")
         for p in parts[:-1]:
             d = d.setdefault(p, {})
-        d[parts[-1]] = yaml.safe_load(v)
+        val = yaml.safe_load(v)
+        if isinstance(val, str):  # YAML 1.1 reads "5e-4" (no dot) as a string
+            try:
+                val = float(val)
+            except ValueError:
+                pass
+        d[parts[-1]] = val
     return out
