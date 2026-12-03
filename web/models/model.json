@@ -6,10 +6,10 @@
  },
  "params": 488774,
  "flops": 37494400,
- "name": "local_resnet_s",
- "step": 65059,
- "games": 2995547,
- "elapsed": 4200.002728700638,
- "version": 333,
- "source": "runs/local_resnet_s (70 min, RTX 4060)"
+ "name": "e5_const_resnet_s",
+ "step": 1446896,
+ "games": 69083937,
+ "elapsed": 208800.00745868683,
+ "version": 7349,
+ "source": "runs/e5_const_resnet_s (cluster: 48 h E1 ResNet-S + 10 h E5 control branch, shared H200, 69M self-play games)"
 }

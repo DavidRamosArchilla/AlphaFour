@@ -82,3 +82,12 @@ E5 (plateau branches), probe_e1_m, E2 (12 h), the teacher (60 h trainer time) an
 finished. The two RL fine-tunes of the distilled students died at start-up: `train.lr=5e-4` (no
 decimal point) is a string to YAML 1.1. parse_overrides now coerces numeric strings. Not rerun:
 the distilled students were worse than the RL-trained S models. Results: `phase2.md`.
+
+## 2026-12-03: new shipped model; pure-self-play runs (2 GPUs, slots C and D)
+- Shipped `runs/e5_const_resnet_s` v7349 (48 h E1 ResNet-S + 10 h E5 control, 69M games) to
+  `web/models/alphafour.onnx` (+ model.json), `dist/kaggle_alphafour.py`, `dist/kaggle_perfect.py`
+  (with book8). The exported ONNX reproduces the checkpoint's fixed-visit metrics exactly. Versus the
+  old (RTX 4060) model: 99.55 vs 99.03% on critical positions at 100 ms, 98/98 vs 94/98 against the
+  solver from all 2-ply openings.
+- Slot C (job 5857): E5 control branched into pure self-play for 24 h; pure ResNet-S seed 1 from
+  scratch, 48 h. Slot D (job 5858): E1 S tier redone with pure self-play (48 h, three families).
