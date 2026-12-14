@@ -91,3 +91,10 @@ the distilled students were worse than the RL-trained S models. Results: `phase2
   solver from all 2-ply openings.
 - Slot C (job 5857): E5 control branched into pure self-play for 24 h; pure ResNet-S seed 1 from
   scratch, 48 h. Slot D (job 5858): E1 S tier redone with pure self-play (48 h, three families).
+
+## 2026-12-03 → 12-05: slots C (job 5857) and D (job 5858), pure self-play
+E6 (the E5 control branched into 24 h of pure self-play; pure ResNet-S seed 1, 48 h) and E1-pure
+(the S tier redone with pure self-play, 48 h) finished. Pure self-play lifts raw core to about 97%
+for every family, and the branch gets there within 30 min, but with search no pure model beats the
+shipped E5 control (deployment tournament 2026-12-14, `tournament_pure/`, jobs 12249/12250). The
+shipped model stays. Results: `phase3.md`.
